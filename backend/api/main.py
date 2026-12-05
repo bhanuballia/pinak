@@ -891,6 +891,31 @@ def api_generate_report(payload: Dict = Body(...)):
         print(f"[API ERROR] Global error in api_generate_report: {error_trace}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.post("/api/report/dasha-5year-pdf")
+def api_generate_dasha_5year_pdf(payload: Dict = Body(...)):
+    """
+    Generate a 50-page Hybrid 5-Year Vimshottari Dasha PDF Report
+    (from current age to current age + 5 years).
+    """
+    try:
+        from fastapi.responses import Response
+        from reports.dasha_5year_pdf import generate_dasha_5year_pdf_bytes
+
+        pdf_bytes = generate_dasha_5year_pdf_bytes(payload)
+        safe_name = (payload.get("name") or "native").strip().replace(" ", "_")
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="Dasha_5Year_50Page_Report_{safe_name}.pdf"'
+            },
+        )
+    except Exception as e:
+        import traceback
+        error_trace = traceback.format_exc()
+        print(f"[API ERROR] 5-Year Dasha PDF generation failed: {error_trace}")
+        raise HTTPException(status_code=500, detail=f"5-Year Dasha PDF generation failed: {str(e)}")
+
 @app.post("/api/wheel/overlay")
 def api_wheel_overlay(payload: Dict = Body(...)):
     try:
