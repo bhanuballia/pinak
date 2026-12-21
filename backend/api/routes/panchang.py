@@ -473,3 +473,132 @@ def get_monthly_panchang_sheet(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
+def _moon_sun_diff(jd: float) -> float:
+    """Return tropical (Moon - Sun) elongation in [0, 360)."""
+    import swisseph as swe
+    sun_lon = swe.calc_ut(jd, swe.SUN)[0][0]
+    moon_lon = swe.calc_ut(jd, swe.MOON)[0][0]
+    return (moon_lon - sun_lon) % 360.0
+
+
+def _find_crossing(jd_start: float, jd_end: float, target_deg: float) -> float:
+    """Binary search for exact JD when (Moon - Sun) % 360 crosses target_deg."""
+    lo, hi = jd_start, jd_end
+    for _ in range(28):
+        mid = 0.5 * (lo + hi)
+        d = (_moon_sun_diff(mid) - target_deg + 180.0) % 360.0 - 180.0
+        if d < 0:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def _jd_to_local_dt(jd: float, tz_offset: float):
+    jd_epoch = 2440587.5
+    utc_dt = datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=(jd - jd_epoch) * 86400.0)
+    return utc_dt + datetime.timedelta(hours=tz_offset)
+
+
+@router.get("/upcoming-vrats")
+def get_upcoming_vrats(
+    tz_offset: float = Query(5.5, description="Timezone offset in hours (default IST 5.5)"),
+):
+    """
+    Returns the next upcoming Ekadashi, Purnima, and Amavasya with exact Day, Date,
+    and Start/End timings (computed via Swiss Ephemeris, cached 6 hours).
+    """
+    try:
+        from utils.cache import cache_get, cache_set
+        today_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+        cache_key = (today_key, round(tz_offset, 2))
+        cached = cache_get("upcoming_vrats", cache_key)
+        if cached is not None:
+            return cached
+
+        import swisseph as swe
+        now_utc = datetime.datetime.utcnow()
+        now_local = now_utc + datetime.timedelta(hours=tz_offset)
+        jd_now = swe.julday(
+            now_utc.year, now_utc.month, now_utc.day,
+            now_utc.hour + now_utc.minute / 60.0 + now_utc.second / 3600.0
+        )
+
+        # Targets: (key, label, paksha, start_deg, end_deg)
+        targets = [
+            ("ekadashi_shukla", "Ekadashi", "Shukla Paksha", 120.0, 132.0),
+            ("purnima", "Purnima", "Shukla Paksha", 168.0, 180.0),
+            ("ekadashi_krishna", "Ekadashi", "Krishna Paksha", 300.0, 312.0),
+            ("amavasya", "Amavasya", "Krishna Paksha", 348.0, 0.0),
+        ]
+
+        found = {}
+        step_days = 0.25  # 6-hour scan over next 35 days (140 steps)
+        prev_jd = jd_now - 1.0  # start 1 day back in case a vrat is active right now
+        prev_diff = _moon_sun_diff(prev_jd)
+
+        for i in range(1, 150):
+            cur_jd = prev_jd + step_days
+            cur_diff = _moon_sun_diff(cur_jd)
+
+            for key, label, paksha, s_deg, e_deg in targets:
+                if key in found:
+                    continue
+                # Check if start_deg was crossed in [prev_jd, cur_jd]
+                crossed = (
+                    (prev_diff <= s_deg <= cur_diff)
+                    if prev_diff <= cur_diff
+                    else (s_deg >= prev_diff or s_deg <= cur_diff)
+                )
+                if crossed:
+                    start_jd = _find_crossing(prev_jd, cur_jd, s_deg)
+                    # Find end crossing ~0.6 to 1.4 days after start_jd
+                    end_jd = _find_crossing(start_jd + 0.5, start_jd + 1.45, e_deg)
+                    if end_jd < jd_now:
+                        continue  # Already ended
+
+                    start_dt = _jd_to_local_dt(start_jd, tz_offset)
+                    end_dt = _jd_to_local_dt(end_jd, tz_offset)
+                    # Main vrat date is the sunrise date when the tithi is active (usually end_dt date if end > 06:00, else start_dt)
+                    vrat_dt = end_dt if end_dt.hour >= 6 else start_dt
+                    days_left = max(0, (vrat_dt.date() - now_local.date()).days)
+
+                    found[key] = {
+                        "type": label,
+                        "paksha": paksha,
+                        "day": vrat_dt.strftime("%A"),
+                        "date": vrat_dt.strftime("%d %b %Y"),
+                        "start_time": start_dt.strftime("%d %b, %I:%M %p"),
+                        "end_time": end_dt.strftime("%d %b, %I:%M %p"),
+                        "days_left": days_left,
+                        "sort_jd": start_jd,
+                    }
+
+            prev_jd, prev_diff = cur_jd, cur_diff
+            if len(found) == len(targets):
+                break
+
+        # Pick the nearest upcoming Ekadashi (between Shukla & Krishna)
+        ekadashis = [found[k] for k in ("ekadashi_shukla", "ekadashi_krishna") if k in found]
+        ekadashis.sort(key=lambda x: x["sort_jd"])
+        next_ekadashi = ekadashis[0] if ekadashis else None
+
+        vrats = []
+        for item in (next_ekadashi, found.get("purnima"), found.get("amavasya")):
+            if item:
+                clean = {k: v for k, v in item.items() if k != "sort_jd"}
+                vrats.append(clean)
+
+        vrats.sort(key=lambda x: x["days_left"])
+        result = {
+            "success": True,
+            "generated_at": now_local.strftime("%d %b %Y, %I:%M %p"),
+            "vrats": vrats,
+        }
+        cache_set("upcoming_vrats", cache_key, result, ttl_seconds=21600)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+

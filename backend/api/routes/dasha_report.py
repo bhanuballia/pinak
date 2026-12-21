@@ -15,6 +15,7 @@ from dasha_engine.health_forecasting import HealthRiskForecasting
 from dasha.vimshottari import compute_vimshottari_full, VIM_ORDER, VIM_DUR
 from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
+from utils.cache import cache_get, cache_set
 import math
 
 router = APIRouter()
@@ -179,31 +180,46 @@ def _build_dynamic_rows(
             "jd_start": start_jd,
         })
 
-    # Determine window sizes based on level
+    # Window sizes around current_jd so 5-level Prana doesn't compute 59,049 rows (295k ephe calls)
     if target_levels <= 3:
+        # Full 120-year Pratyantar (only 729 rows — fast)
         past_days_md = 99999
         future_days_md = 99999
         past_days_ad = 99999
         future_days_ad = 99999
         past_days_pt = 99999
         future_days_pt = 99999
-        max_rows = 99999
+        past_days_sk = 99999
+        future_days_sk = 99999
+        past_days_pr = 99999
+        future_days_pr = 99999
+        max_rows = 2000
     elif target_levels == 4:
-        past_days_md = 99999
-        future_days_md = 99999
-        past_days_ad = 99999
-        future_days_ad = 99999
-        past_days_pt = 99999
-        future_days_pt = 99999
-        max_rows = 99999
+        # ±2 years around current_jd (~150-300 Sukshma rows)
+        past_days_md = 730
+        future_days_md = 730
+        past_days_ad = 730
+        future_days_ad = 730
+        past_days_pt = 730
+        future_days_pt = 730
+        past_days_sk = 730
+        future_days_sk = 730
+        past_days_pr = 730
+        future_days_pr = 730
+        max_rows = 600
     else:
-        past_days_md = 99999
-        future_days_md = 99999
-        past_days_ad = 99999
-        future_days_ad = 99999
-        past_days_pt = 99999
-        future_days_pt = 99999
-        max_rows = 99999
+        # ±90 days around current_jd (~120-250 Prana rows — < 30ms)
+        past_days_md = 90
+        future_days_md = 90
+        past_days_ad = 90
+        future_days_ad = 90
+        past_days_pt = 90
+        future_days_pt = 90
+        past_days_sk = 90
+        future_days_sk = 90
+        past_days_pr = 90
+        future_days_pr = 90
+        max_rows = 400
 
     for md in mahadashas:
         md_start_jd = md["start_jd"]
@@ -249,9 +265,6 @@ def _build_dynamic_rows(
                     sk_dur = (pt_dur * VIM_DUR[sk_lord]) / DENOM
                     sk_end_jd = sk_start_jd + sk_dur * 365.2425
                     
-                    past_days_sk = 99999
-                    future_days_sk = 99999
-                    
                     if sk_end_jd < current_jd - past_days_sk:
                         sk_start_jd = sk_end_jd
                         continue
@@ -270,10 +283,10 @@ def _build_dynamic_rows(
                         pr_dur = (sk_dur * VIM_DUR[pr_lord]) / DENOM
                         pr_end_jd = pr_start_jd + pr_dur * 365.2425
 
-                        if pr_end_jd < current_jd - 99999:
+                        if pr_end_jd < current_jd - past_days_pr:
                             pr_start_jd = pr_end_jd
                             continue
-                        if pr_start_jd > current_jd + 99999: break
+                        if pr_start_jd > current_jd + future_days_pr: break
 
                         if target_levels >= 5:
                             append_row(pr_start_jd, pr_end_jd, [md_lord, ad_lord, pt_lord, sk_lord, pr_lord])
@@ -417,6 +430,14 @@ async def vimshottari_table(payload: Dict[str, Any] = Body(...)):
         lon_deg = float(payload.get("lon", 77.2))
         moon_lon = float(payload.get("moon_lon", -1))
         levels = int(payload.get("levels", 5))
+        transit_date_str = payload.get("transit_date")
+
+        # Cache key (day-level precision when transit_date is omitted so "today" stays fresh)
+        transit_key = transit_date_str[:13] if isinstance(transit_date_str, str) and len(transit_date_str) >= 13 else datetime.utcnow().strftime("%Y-%m-%d")
+        cache_key = (date_str, time_str, round(tz_offset, 2), round(lat, 3), round(lon_deg, 3), round(moon_lon, 4), levels, transit_key)
+        cached = cache_get("vimshottari_table", cache_key)
+        if cached is not None:
+            return cached
 
         # Parse birth datetime
         birth_dt_local = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M:%S")
@@ -533,7 +554,9 @@ async def vimshottari_table(payload: Dict[str, Any] = Body(...)):
         for r in rows:
             r.pop("jd_start", None)
 
-        return {"rows": rows, "birth_nak_idx": birth_nak_idx, "moon_lon": moon_lon, "favorable_planets": favorable_planets}
+        result = {"rows": rows, "birth_nak_idx": birth_nak_idx, "moon_lon": moon_lon, "favorable_planets": favorable_planets}
+        cache_set("vimshottari_table", cache_key, result, ttl_seconds=43200)
+        return result
 
     except Exception as e:
         import traceback
@@ -547,6 +570,12 @@ async def generate_dasha_report(payload: Dict[str, Any] = Body(...)):
         date_str  = payload.get("date", "1990-10-01")
         time_str  = payload.get("time", "12:00:00")
         tz_offset = float(payload.get("tz", 5.5))
+
+        today_key = datetime.utcnow().strftime("%Y-%m-%d")
+        cache_key = (date_str, time_str, round(tz_offset, 2), today_key)
+        cached = cache_get("dasha_report", cache_key)
+        if cached is not None:
+            return cached
 
         # Convert birth time to UTC then JD (same as vimshottari_table)
         birth_dt_local = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M:%S")
@@ -630,7 +659,7 @@ async def generate_dasha_report(payload: Dict[str, Any] = Body(...)):
             DashaRemedies().get_remedies(md_lord)
         )
 
-        return {
+        result = {
             "success": True,
             "message": "AI Dasha report generated",
             "summary": summary,
@@ -643,6 +672,8 @@ async def generate_dasha_report(payload: Dict[str, Any] = Body(...)):
             "current_mahadasha": md_lord,
             "current_antardasha": ad_lord,
         }
+        cache_set("dasha_report", cache_key, result, ttl_seconds=43200)
+        return result
     except Exception as e:
         import traceback
 

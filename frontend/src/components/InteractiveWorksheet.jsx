@@ -1,29 +1,30 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { createReport } from '../services/api';
+import { prefetchVimshottariForWorksheet } from '../utils/tabCache';
 import LanguageSwitcher from "./LanguageSwitcher";
 import ZodiacChart from "./ZodiacChart";
-import ShadbalaChart from "./ShadbalaChart";
-import AshtakavargaViewer from "./AshtakavargaViewer";
-import PlanetaryRemediesViewer from "./PlanetaryRemediesViewer";
-import VimsopakaAssessment from "./VimsopakaAssessment";
-import VaiseshikamsaAssessment from "./VaiseshikamsaAssessment";
-import Vaiseshikamsa2Assessment from "./Vaiseshikamsa2Assessment";
-import Vaiseshikamsa3Assessment from "./Vaiseshikamsa3Assessment";
-import Vaiseshikamsa4Assessment from "./Vaiseshikamsa4Assessment";
-import Vaiseshikamsa5Assessment from "./Vaiseshikamsa5Assessment";
-import BasicTransitResults from "./BasicTransitResults";
-import TransitHousesResults from "./TransitHousesResults";
-import TransitAmsaRulers from "./TransitAmsaRulers";
-import TransitKeyInfo from "./TransitKeyInfo";
-import DashaDashboard from "../pages/DashaDashboard";
-import BhavbalaView from "./BhavbalaView";
-import VimshottariTable from "./VimshottariTable";
-import YoginiTable from "./YoginiTable";
-import VimshottariLifeTable from "./VimshottariLifeTable";
-import VimshottariGridTimeline from "./VimshottariGridTimeline";
+const ShadbalaChart = lazy(() => import("./ShadbalaChart"));
+const AshtakavargaViewer = lazy(() => import("./AshtakavargaViewer"));
+const PlanetaryRemediesViewer = lazy(() => import("./PlanetaryRemediesViewer"));
+const VimsopakaAssessment = lazy(() => import("./VimsopakaAssessment"));
+const VaiseshikamsaAssessment = lazy(() => import("./VaiseshikamsaAssessment"));
+const Vaiseshikamsa2Assessment = lazy(() => import("./Vaiseshikamsa2Assessment"));
+const Vaiseshikamsa3Assessment = lazy(() => import("./Vaiseshikamsa3Assessment"));
+const Vaiseshikamsa4Assessment = lazy(() => import("./Vaiseshikamsa4Assessment"));
+const Vaiseshikamsa5Assessment = lazy(() => import("./Vaiseshikamsa5Assessment"));
+const BasicTransitResults = lazy(() => import("./BasicTransitResults"));
+const TransitHousesResults = lazy(() => import("./TransitHousesResults"));
+const TransitAmsaRulers = lazy(() => import("./TransitAmsaRulers"));
+const TransitKeyInfo = lazy(() => import("./TransitKeyInfo"));
+const DashaDashboard = lazy(() => import("../pages/DashaDashboard"));
+const BhavbalaView = lazy(() => import("./BhavbalaView"));
+const VimshottariTable = lazy(() => import("./VimshottariTable"));
+const YoginiTable = lazy(() => import("./YoginiTable"));
+const VimshottariLifeTable = lazy(() => import("./VimshottariLifeTable"));
+const VimshottariGridTimeline = lazy(() => import("./VimshottariGridTimeline"));
 import { synthesizeHouseAnalysis } from '../utils/synthesisEngine';
 import { PLANET_IN_SIGN_EFFECTS } from '../data/planetInSign';
 import { D2_INTERPRETATIONS } from '../data/d2HouseInterpretations';
@@ -44,30 +45,30 @@ import { D30_INTERPRETATIONS } from '../data/d30HouseInterpretations';
 import { D40_INTERPRETATIONS } from '../data/d40HouseInterpretations';
 import { D45_INTERPRETATIONS } from '../data/d45HouseInterpretations';
 import { D60_INTERPRETATIONS } from '../data/d60HouseInterpretations';
-import CareerHeatmap from './d10/CareerHeatmap';
-import PromotionMeter from './d10/PromotionMeter';
-import CareerAlerts from './d10/CareerAlerts';
-import WealthActivation from './d10/WealthActivation';
+const CareerHeatmap = lazy(() => import('./d10/CareerHeatmap'));
+const PromotionMeter = lazy(() => import('./d10/PromotionMeter'));
+const CareerAlerts = lazy(() => import('./d10/CareerAlerts'));
+const WealthActivation = lazy(() => import('./d10/WealthActivation'));
 import TransitTimeControl from './worksheet/TransitTimeControl';
 import CompactTransitControl from './worksheet/CompactTransitControl';
-import PanchPakshiTable from './PanchPakshiTable';
-import PlanetaryRelationshipsViewer from "./PlanetaryRelationshipsViewer";
-import KPChartViewer from "./KPChartViewer";
-import AsthavargaReduction from "./AsthavargaReduction";
-import BhinnastaVarga from "./BhinnastaVarga";
-import AspectsSummary from "./AspectsSummary";
-import KrishanaMurthyChart from "./KrishanaMurthyChart";
-import KrishanaMurthySignificators from "./KrishanaMurthySignificators";
-import ShodashvargaSummary from "./ShodashvargaSummary";
-import BhriguBinduAnalysis from "./BhriguBinduAnalysis";
-import AIOraclePanel from "./AIOraclePanel";
-import DynamicVargaAnalysis from "./DynamicVargaAnalysis";
-import SphutaDrishtiViewer from "./SphutaDrishtiViewer";
-import YamakantakaAnalysis from "./worksheet/YamakantakaAnalysis";
-import MandiGulikaAnalysis from "./worksheet/MandiGulikaAnalysis";
-import UpaketuAnalysis from "./worksheet/UpaketuAnalysis";
-import IndrachapaAnalysis from "./worksheet/IndrachapaAnalysis";
-import KPDataTable from "./KPDataTable";
+const PanchPakshiTable = lazy(() => import('./PanchPakshiTable'));
+const PlanetaryRelationshipsViewer = lazy(() => import("./PlanetaryRelationshipsViewer"));
+const KPChartViewer = lazy(() => import("./KPChartViewer"));
+const AsthavargaReduction = lazy(() => import("./AsthavargaReduction"));
+const BhinnastaVarga = lazy(() => import("./BhinnastaVarga"));
+const AspectsSummary = lazy(() => import("./AspectsSummary"));
+const KrishanaMurthyChart = lazy(() => import("./KrishanaMurthyChart"));
+const KrishanaMurthySignificators = lazy(() => import("./KrishanaMurthySignificators"));
+const ShodashvargaSummary = lazy(() => import("./ShodashvargaSummary"));
+const BhriguBinduAnalysis = lazy(() => import("./BhriguBinduAnalysis"));
+const AIOraclePanel = lazy(() => import("./AIOraclePanel"));
+const DynamicVargaAnalysis = lazy(() => import("./DynamicVargaAnalysis"));
+const SphutaDrishtiViewer = lazy(() => import("./SphutaDrishtiViewer"));
+const YamakantakaAnalysis = lazy(() => import("./worksheet/YamakantakaAnalysis"));
+const MandiGulikaAnalysis = lazy(() => import("./worksheet/MandiGulikaAnalysis"));
+const UpaketuAnalysis = lazy(() => import("./worksheet/UpaketuAnalysis"));
+const IndrachapaAnalysis = lazy(() => import("./worksheet/IndrachapaAnalysis"));
+const KPDataTable = lazy(() => import("./KPDataTable"));
 
 const BulletInterpretation = ({ text, colorClass = "text-slate-600" }) => {
   if (!text) return null;
@@ -5134,6 +5135,13 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
 
   const [transitCompareBaseChart, setTransitCompareBaseChart] = useState('charts');
   const [data, setData] = useState(incomingData);
+
+  // Silently prefetch 5-level Vimshottari in the background so clicking Grah Dasha -> Vimshottari is instant (0ms)
+  useEffect(() => {
+    if (!data) return;
+    const timer = setTimeout(() => prefetchVimshottariForWorksheet(data), 300);
+    return () => clearTimeout(timer);
+  }, [data]);
   const [showAstroCharts, setShowAstroCharts] = useState(true);
   const [showSunAnalysisPopup, setShowSunAnalysisPopup] = useState(false);
   const [showExternalApps, setShowExternalApps] = useState(true);
@@ -7671,7 +7679,13 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
   );
 }
 
-export default InteractiveWorksheet;
+const InteractiveWorksheetWithSuspense = (props) => (
+  <Suspense fallback={<div className="p-10 text-center text-slate-500 text-sm font-medium">Loading section...</div>}>
+    <InteractiveWorksheet {...props} />
+  </Suspense>
+);
+
+export default InteractiveWorksheetWithSuspense;
 
 
 

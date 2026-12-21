@@ -52,6 +52,19 @@ export default function GenerateReport() {
   const [savedProfiles, setSavedProfiles] = useState([]);
   const [showProfilesModal, setShowProfilesModal] = useState(false);
   const [dbStatus, setDbStatus] = useState("");
+  const [astrologerName] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = params.get("astrologer");
+      if (fromUrl && fromUrl.trim()) {
+        sessionStorage.setItem("activeAstrologerName", fromUrl.trim());
+        return fromUrl.trim();
+      }
+      return sessionStorage.getItem("activeAstrologerName") || "";
+    } catch {
+      return "";
+    }
+  });
 
   useEffect(() => {
     let active = true;
@@ -88,7 +101,7 @@ export default function GenerateReport() {
 
   const loadProfiles = async () => {
     try {
-      const p = await fetchSavedProfiles();
+      const p = await fetchSavedProfiles(astrologerName);
       setSavedProfiles(p || []);
     } catch (e) {
       console.error("Failed to load profiles", e);
@@ -202,30 +215,39 @@ export default function GenerateReport() {
 
       setReportData(detailedData);
 
-      // Save to MongoDB
-      setDbStatus("Archiving to MongoDB...");
-      try {
-        await saveProfileToDB({
-          ...payload,
-          reportData: detailedData
-        });
-        await loadProfiles(); // refresh the list
-        setDbStatus("Saved securely to database!");
-        setTimeout(() => setDbStatus(""), 3000);
-      } catch (dbErr) {
-        setDbStatus("Generated, but could not save to DB.");
-        setTimeout(() => setDbStatus(""), 3000);
-        console.warn("DB save warn:", dbErr);
-      }
-
-      const fileUrl = await createReport(payload);
-      setReportFileUrl(fileUrl);
-
-      // Show success toast
+      // Show Kundali immediately (do NOT block UI on MongoDB archiving or full PDF compilation)
       setReportSuccess(true);
       setShowKundaliModal(true);
       setIsEditingKundali(false);
+      setIsSubmitting(false);
       setTimeout(() => setReportSuccess(false), 4000);
+
+      // Save to MongoDB in background (non-blocking)
+      setDbStatus("Archiving to MongoDB...");
+      saveProfileToDB({
+        ...payload,
+        ...(astrologerName ? { astrologer_name: astrologerName } : {}),
+        reportData: detailedData
+      })
+        .then(() => loadProfiles())
+        .then(() => {
+          setDbStatus("Saved securely to database!");
+          setTimeout(() => setDbStatus(""), 3000);
+        })
+        .catch((dbErr) => {
+          setDbStatus("Generated, but could not save to DB.");
+          setTimeout(() => setDbStatus(""), 3000);
+          console.warn("DB save warn:", dbErr);
+        });
+
+      // Compile full PDF in background (non-blocking) so Download PDF becomes ready silently
+      createReport(payload)
+        .then((fileUrl) => {
+          setReportFileUrl(fileUrl);
+        })
+        .catch((pdfErr) => {
+          console.warn("Background PDF generation warning:", pdfErr);
+        });
 
 
     } catch (err) {
@@ -966,6 +988,12 @@ export default function GenerateReport() {
 
           <div className="flex items-center justify-between mb-3">
             <div>
+              {astrologerName && (
+                <div className="inline-flex items-center gap-1.5 mb-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-indigo-900 to-purple-900 text-amber-300 text-xs font-extrabold shadow-sm border border-amber-400/40">
+                  <span>🙏</span>
+                  <span>Astrologer: {astrologerName}</span>
+                </div>
+              )}
               <h1 className="text-2xl font-serif italic font-black text-indigo-900 tracking-wide">{t('generate_kundali', 'Generate Kundali')}</h1>
               <p className="text-orange-700 font-bold text-xs mt-1 font-serif leading-relaxed">
                 आदित्यादिग्रहाः सर्वे नक्षत्राणि च राशयः।<br />आयुः कुर्वन्तु ते नित्यं यस्यैषा जन्मपत्रिका॥

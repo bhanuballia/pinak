@@ -142,8 +142,9 @@ export async function saveProfileToDB(payload) {
   return res.json();
 }
 
-export async function fetchSavedProfiles() {
-  const url = `${BASE}/api/profiles/`;
+export async function fetchSavedProfiles(astrologerName = "") {
+  const qs = astrologerName ? `?astrologer=${encodeURIComponent(astrologerName)}` : "";
+  const url = `${BASE}/api/profiles/${qs}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("Failed to fetch saved profiles");
   return res.json();

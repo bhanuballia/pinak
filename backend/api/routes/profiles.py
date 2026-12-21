@@ -1,5 +1,5 @@
-from fastapi import APIRouter, HTTPException, Body
-from typing import Dict, Any, List
+from fastapi import APIRouter, HTTPException, Body, Query
+from typing import Dict, Any, List, Optional
 from core.database import profiles_collection
 from bson import ObjectId
 
@@ -16,13 +16,19 @@ async def create_profile(payload: Dict = Body(...)):
     """Store a new profile/chart in the database"""
     print(f"[DEBUG] create_profile called with payload keys: {list(payload.keys())}")
     try:
-        # Check if identical profile already exists
+        # Check if identical profile already exists (scoped per astrologer when provided)
         name = payload.get("name")
         date = payload.get("date")
         time = payload.get("time")
-        print(f"[DEBUG] Checking for existing profile: {name}, {date}, {time}")
-        
-        existing = await profiles_collection.find_one({"name": name, "date": date, "time": time})
+        astrologer_name = (payload.get("astrologer_name") or "").strip()
+        if astrologer_name:
+            payload["astrologer_name"] = astrologer_name
+        print(f"[DEBUG] Checking for existing profile: {name}, {date}, {time} (astrologer={astrologer_name})")
+
+        dedup_query = {"name": name, "date": date, "time": time}
+        if astrologer_name:
+            dedup_query["astrologer_name"] = astrologer_name
+        existing = await profiles_collection.find_one(dedup_query)
         if existing:
             print(f"[DEBUG] Existing profile found with ID: {existing['_id']}")
             # Update the existing profile data instead
@@ -42,12 +48,16 @@ async def create_profile(payload: Dict = Body(...)):
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 @router.get("/")
-async def get_profiles():
-    """Retrieve all saved profiles without the large chart payload"""
+async def get_profiles(astrologer: Optional[str] = Query(default=None)):
+    """Retrieve saved profiles (scoped to astrologer when ?astrologer= is provided)"""
     try:
         profiles = []
+        query = {"astrologer_name": astrologer.strip()} if (astrologer and astrologer.strip()) else {}
         # Return only basic metadata to save bandwidth, not the whole generated chart
-        cursor = profiles_collection.find({}, {"name": 1, "date": 1, "time": 1, "lat": 1, "lon": 1, "location_name": 1})
+        cursor = profiles_collection.find(
+            query,
+            {"name": 1, "date": 1, "time": 1, "lat": 1, "lon": 1, "location_name": 1, "astrologer_name": 1}
+        ).sort("_id", -1)
         async for document in cursor:
             profiles.append(serialize_dict(document))
         return profiles

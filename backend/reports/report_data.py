@@ -689,6 +689,7 @@ def assemble_report_data(
     gender: str = "",
     location_name: str = "",
     language: str = "en",
+    render_pdf_svgs: bool = True,
 ) -> Dict[str, Any]:
     # Check cache first - DISABLED TO ENSURE FRESH ENGLISH-ONLY DATA
     # cached_data = get_cached_chart(name, date, time, lat, lon)
@@ -1297,14 +1298,15 @@ def assemble_report_data(
         quantum = build_quantum_timeline(chart, dasha, dosha, strength)
         report_data["quantum"] = quantum
         
-        # Generate Destiny Timeline SVG
-        destiny_svg = "reports/images/destiny_timeline.svg"
-        render_destiny_timeline(
-            quantum.get("destiny_graph", []),
-            destiny_svg,
-            theme="gold"
-        )
-        report_data["destiny_svg"] = destiny_svg
+        # Generate Destiny Timeline SVG (PDF-only)
+        if render_pdf_svgs:
+            destiny_svg = "reports/images/destiny_timeline.svg"
+            render_destiny_timeline(
+                quantum.get("destiny_graph", []),
+                destiny_svg,
+                theme="gold"
+            )
+            report_data["destiny_svg"] = destiny_svg
     except Exception as e:
         print(f"Error generating quantum timeline or SVG: {e}")
 
@@ -1319,16 +1321,17 @@ def assemble_report_data(
         )
         report_data["life_wheel_scores"] = life_scores
         
-        # Generate Wheel SVG
-        life_svg = "reports/images/cosmic_life_map.svg"
-        render_cosmic_life_map(
-            life_scores,
-            life_svg,
-            theme="gold"
-        )
-        report_data["life_map_svg"] = life_svg
-        # For backward compatibility if needed by PDF generator until updated
-        report_data["life_wheel_svg"] = life_svg 
+        # Generate Wheel SVG (PDF-only)
+        if render_pdf_svgs:
+            life_svg = "reports/images/cosmic_life_map.svg"
+            render_cosmic_life_map(
+                life_scores,
+                life_svg,
+                theme="gold"
+            )
+            report_data["life_map_svg"] = life_svg
+            # For backward compatibility if needed by PDF generator until updated
+            report_data["life_wheel_svg"] = life_svg 
     except Exception as e:
         print(f"Error generating Cosmic Life Wheel: {e}")
 
@@ -1341,9 +1344,10 @@ def assemble_report_data(
             report_data.get("strength", {}),
         )
 
-        matrix_svg = "reports/images/destiny_matrix.svg"
-        render_destiny_matrix(matrix, matrix_svg)
-        report_data["destiny_matrix_svg"] = matrix_svg
+        if render_pdf_svgs:
+            matrix_svg = "reports/images/destiny_matrix.svg"
+            render_destiny_matrix(matrix, matrix_svg)
+            report_data["destiny_matrix_svg"] = matrix_svg
     except Exception as e:
         print(f"Error generating Destiny Matrix: {e}")
 
@@ -1356,9 +1360,10 @@ def assemble_report_data(
             report_data.get("strength", {}),
         )
 
-        forecast_svg = "reports/images/event_forecast.svg"
-        render_event_forecast_grid(forecast, forecast_svg)
-        report_data["event_forecast_svg"] = forecast_svg
+        if render_pdf_svgs:
+            forecast_svg = "reports/images/event_forecast.svg"
+            render_event_forecast_grid(forecast, forecast_svg)
+            report_data["event_forecast_svg"] = forecast_svg
         report_data["event_forecast_grid"] = forecast
     except Exception as e:
         print(f"Error generating Event Forecast Grid: {e}")
@@ -1484,17 +1489,20 @@ def assemble_report_data(
     except Exception as e:
         print(f"Error in oracle engine: {e}")
 
-    # 20. Destiny Graph Engine
-    try:
-        report_data["destiny_graph"] = build_destiny_graph(
-            report_data.get("timeline", []),
-            report_data.get("probability_matrix", {}),
-            report_data.get("strength", {}),
-            report_data.get("life_events"),
-            report_data.get("karma_simulation"),
-        )
-    except Exception as e:
-        print(f"Error generating destiny graph: {e}")
+    # 20. Destiny Graph Engine (PDF Matplotlib chart — skipped for fast web dashboard)
+    if render_pdf_svgs:
+        try:
+            report_data["destiny_graph"] = build_destiny_graph(
+                report_data.get("timeline", []),
+                report_data.get("probability_matrix", {}),
+                report_data.get("strength", {}),
+                report_data.get("life_events"),
+                report_data.get("karma_simulation"),
+            )
+        except Exception as e:
+            print(f"Error generating destiny graph: {e}")
+    else:
+        report_data["destiny_graph"] = None
 
     # 21. Cosmic Neural Core
     try:
@@ -1541,13 +1549,16 @@ def assemble_report_data(
         print(f"Error in Life Path Engine: {e}")
         report_data["life_path"] = {}
 
-    # 26. Cosmic Graph Engine (Visualization)
-    try:
-        from core.visualization.cosmic_graph_engine import run_cosmic_graph_engine
-        graph_images = run_cosmic_graph_engine(report_data)
-        report_data["graph_images"] = graph_images
-    except Exception as e:
-        print(f"Error in Cosmic Graph Engine: {e}")
+    # 26. Cosmic Graph Engine (Visualization — PDF-only Matplotlib charts)
+    if render_pdf_svgs:
+        try:
+            from core.visualization.cosmic_graph_engine import run_cosmic_graph_engine
+            graph_images = run_cosmic_graph_engine(report_data)
+            report_data["graph_images"] = graph_images
+        except Exception as e:
+            print(f"Error in Cosmic Graph Engine: {e}")
+            report_data["graph_images"] = {}
+    else:
         report_data["graph_images"] = {}
 
     # 27. Cosmic AI Engine (Interpretations)

@@ -13,11 +13,13 @@ FastAPI application wiring for the Vedic Astrology App.
 Exposes endpoints for Kundali, Panchang, Dasha, Ashtakavarga, and PDF report generation.
 """
 
-from fastapi import FastAPI, HTTPException, Body, Query
+from fastapi import FastAPI, HTTPException, Body, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
-import tempfile, os
+import tempfile, os, time, threading
+from collections import defaultdict, deque
 from typing import Dict, Any
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 # local imports
 from charts.rashi_chart import build_rashi_chart
@@ -35,6 +37,7 @@ from ashtakavarga.classical import compute_ashtakavarga_classical
 from reports.pdf_generator import generate_report_from_birth
 from reports.report_data import assemble_report_data
 from utils.location_resolver import safe_search_city, list_timezones_with_offsets
+from utils.cache import cache_get, cache_set, cache_status
 from core.rishi.rishi_core import run_rishi_core
 from core.oracle.oracle_api import router as oracle_router
 from api.routes import sanghatta_routes
@@ -127,6 +130,9 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+# Compress JSON/HTML responses >= 1KB (cuts large Kundali/Dasha payloads by 70-85%)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.include_router(muhurt.router, prefix="/api/muhurt", tags=["Muhurt"])
 app.include_router(dasha_report_router, prefix="/api", tags=["Dasha Engine"])
@@ -250,11 +256,62 @@ from utils.location_resolver import get_tzf
 get_tzf()
 print("[STARTUP] TimezoneFinder warmed up successfully!")
 
+# ─── Lightweight Rate Limiter + Security Headers Middleware ───────────────────
+_IS_PROD = (os.getenv("ENVIRONMENT", "") or os.getenv("NODE_ENV", "")).lower() == "production"
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS: dict = defaultdict(deque)
+_RATE_WINDOW_SEC = 300  # 5 minutes
+
+@app.middleware("http")
+async def security_and_rate_limit_middleware(request: Request, call_next):
+    path = request.url.path
+    if path.startswith("/api/") and request.method != "OPTIONS":
+        xff = request.headers.get("x-forwarded-for", "")
+        client_ip = (xff.split(",")[0].strip() if xff else (request.client.host if request.client else "unknown"))
+        if _IS_PROD or client_ip not in ("127.0.0.1", "::1", "localhost"):
+            is_pdf = "pdf" in path.lower()
+            limit = 15 if is_pdf else 240
+            bucket_key = (client_ip, "pdf" if is_pdf else "api")
+            now = time.monotonic()
+            with _RATE_LOCK:
+                dq = _RATE_BUCKETS[bucket_key]
+                while dq and now - dq[0] > _RATE_WINDOW_SEC:
+                    dq.popleft()
+                if len(dq) >= limit:
+                    return JSONResponse(
+                        status_code=429,
+                        content={"detail": "Rate limit exceeded. Please wait a few minutes and try again."},
+                    )
+                dq.append(now)
+
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+_LOCAL_DEV_ORIGINS = [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5173",
+]
+_env_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+_ALLOWED_ORIGINS = (
+    list(dict.fromkeys(_env_origins + _LOCAL_DEV_ORIGINS))
+    if _IS_PROD and _env_origins
+    else ["*"]
+)
+
+# CORSMiddleware MUST be added AFTER custom @app.middleware so it runs outermost (including on OPTIONS & errors)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_ALLOWED_ORIGINS,
+    allow_credentials=_ALLOWED_ORIGINS != ["*"],
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
 @app.get("/")
@@ -546,6 +603,10 @@ def api_chaturshitisama(payload: Dict = Body(...)):
     res = compute_chaturshitisama(start_planet=start_planet, years_ahead=years)
     return JSONResponse(res)
 
+@app.get("/api/cache/status")
+def api_cache_status():
+    return JSONResponse(cache_status())
+
 @app.post("/api/dasha/timeline")
 def api_dasha_timeline(payload: Dict = Body(...)):
     try:
@@ -554,9 +615,15 @@ def api_dasha_timeline(payload: Dict = Body(...)):
         if time_str and len(time_str.split(':')) == 2:
             time_str += ':00'
         tz_offset = float(payload.get("tz_offset", 5.5))
+
+        cache_key = (date_str, time_str, tz_offset)
+        cached = cache_get("dasha_timeline", cache_key)
+        if cached is not None:
+            return JSONResponse(cached)
         
         from astronomy.julian import datetime_to_julian
-        from dasha_engine.ephemeris_engine import SwissEphemerisEngine
+        from astronomy.sidereal import set_ayanamsa
+        import swisseph as swe
         import datetime
         
         birth_dt_local = datetime.datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M:%S")
@@ -564,14 +631,16 @@ def api_dasha_timeline(payload: Dict = Body(...)):
         jd_ut = datetime_to_julian(birth_dt_utc)
         
         try:
-            ephe = SwissEphemerisEngine()
-            moon_lon = ephe.get_planet_longitude(birth_dt_utc, 1) # 1 is Moon
-        except:
+            set_ayanamsa()
+            moon_lon = swe.calc_ut(jd_ut, swe.MOON, swe.FLG_SIDEREAL)[0][0]
+        except Exception:
             moon_lon = 60.0
             
         from dasha.vimshottari import compute_vimshottari_full
         res = compute_vimshottari_full(jd_ut, moon_lon, years_ahead=120)
-        return JSONResponse({"vimshottari": res, "jd_ut": jd_ut})
+        out = {"vimshottari": res, "jd_ut": jd_ut}
+        cache_set("dasha_timeline", cache_key, out, ttl_seconds=86400)
+        return JSONResponse(out)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -775,8 +844,14 @@ def api_report_data(payload: Dict = Body(...)):
             lon = float(payload["lon"])
             gender = payload.get("gender", "")
             location_name = payload.get("location_name", "")
+            language = payload.get("language", "en")
         except KeyError as e:
             raise HTTPException(status_code=400, detail=f"Missing {e}")
+
+        cache_key = (name.strip().lower(), date, time, tz_offset, round(lat, 4), round(lon, 4), gender, language)
+        cached = cache_get("report_data", cache_key)
+        if cached is not None:
+            return JSONResponse(cached)
 
         data = assemble_report_data(
             name=name,
@@ -787,10 +862,13 @@ def api_report_data(payload: Dict = Body(...)):
             lon=lon,
             gender=gender,
             location_name=location_name,
-            language=payload.get("language", "en"),
+            language=language,
+            render_pdf_svgs=False,
         )
 
         data = run_rishi_core(data, payload.get("user_profile"))
+
+        cache_set("report_data", cache_key, data, ttl_seconds=86400)
         
         # Debug: Print d1_chart structure
         d1_chart = data.get("chart")

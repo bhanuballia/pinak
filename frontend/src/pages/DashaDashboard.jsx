@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import MonthlyTimeline from '../components/MonthlyTimeline';
 import VimshottariLifeTable from '../components/VimshottariLifeTable';
+import { fetchDashaReportCached } from '../utils/tabCache';
 
 
 export default function DashaDashboard({ data: worksheetData }) {
@@ -21,7 +21,8 @@ export default function DashaDashboard({ data: worksheetData }) {
     const birthTime = basic.birth_time || meta.time || '12:00:00';
     const name = meta.name || basic.name || 'User';
 
-    axios.post('/api/dasha-report', {
+    let cancelled = false;
+    fetchDashaReportCached({
       name: name,
       date: birthDate,
       time: birthTime,
@@ -29,15 +30,18 @@ export default function DashaDashboard({ data: worksheetData }) {
       lon: basic.lon || 77.2,
       tz: basic.tz_offset || 5.5
     })
-      .then(res => {
-        setData(res.data);
+      .then(resData => {
+        if (cancelled) return;
+        setData(resData);
         setLoading(false);
       })
       .catch(err => {
+        if (cancelled) return;
         console.error(err);
         setError("Failed to load AI Dasha Intelligence. Please check backend connectivity.");
         setLoading(false);
       });
+    return () => { cancelled = true; };
   }, [worksheetData]);
 
   useEffect(() => {

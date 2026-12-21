@@ -87,6 +87,21 @@ export default function DasaTimeline({ data }) {
       return;
     }
 
+    // Fast path: reuse Vimshottari Dasha already pre-computed inside worksheetData (0 ms, zero network call!)
+    const existingVim =
+      (Array.isArray(data.vimshottari) && data.vimshottari.length > 0 && data.vimshottari) ||
+      (Array.isArray(data.dasha?.vimshottari) && data.dasha.vimshottari.length > 0 && data.dasha.vimshottari) ||
+      (Array.isArray(data.dasha) && data.dasha.length > 0 && data.dasha);
+    const existingJd = data.chart?.jd_ut || data.jd_ut || data.meta?.jd_ut || (existingVim?.[0]?.start_jd);
+
+    if (existingVim && existingJd) {
+      setDasaData(existingVim);
+      setBirthJD(existingJd);
+      setSelectedMahaDasa(existingVim[0]);
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     const basic = data.basic_details || {};
     const meta = data.meta || {};

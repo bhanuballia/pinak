@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { fetchVimshottariTableCached } from '../utils/tabCache';
 
 const TARA_COLORS = {
   'जन्म': { bg: 'bg-blue-50', text: 'text-blue-700', badge: 'bg-blue-200' },
@@ -60,22 +61,19 @@ export default function VimshottariTable({ data: worksheetData, transitDate, hid
     setLoading(true);
     setError(null);
 
-    fetch('/api/vimshottari-table', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        date,
-        time,
-        tz,
-        lat,
-        lon,
-        moon_lon,
-        levels,
-        transit_date: transitDate ? transitDate.toISOString() : null
-      }),
+    let cancelled = false;
+    fetchVimshottariTableCached({
+      date,
+      time,
+      tz,
+      lat,
+      lon,
+      moon_lon,
+      levels,
+      transit_date: transitDate ? transitDate.toISOString() : null
     })
-      .then(r => r.json())
       .then(json => {
+        if (cancelled) return;
         const fetchedRows = json.rows || [];
         setRows(fetchedRows);
         const idx = fetchedRows.findIndex(r => r.is_current);
@@ -86,10 +84,12 @@ export default function VimshottariTable({ data: worksheetData, transitDate, hid
         setLoading(false);
       })
       .catch(err => {
+        if (cancelled) return;
         console.error(err);
         setError('Failed to load Vimshottari data. Check backend.');
         setLoading(false);
       });
+    return () => { cancelled = true; };
   }, [worksheetData, levels, transitDate]);
 
   useEffect(() => {
