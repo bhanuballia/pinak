@@ -329,6 +329,282 @@ const DignityTable = ({ shadbalaData, worksheetData, pPos }) => {
     );
 };
 
+const VIM_ORDER = ['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury'];
+const VIM_YEARS = { Ketu: 7, Venus: 20, Sun: 6, Moon: 10, Mars: 7, Rahu: 18, Jupiter: 16, Saturn: 19, Mercury: 17 };
+const VIM_ABBR = { Sun: 'Su', Moon: 'Mo', Mars: 'Ma', Mercury: 'Me', Jupiter: 'Ju', Venus: 'Ve', Saturn: 'Sa', Rahu: 'Ra', Ketu: 'Ke' };
+const VIM_ABBR_HI = { Sun: 'सू', Moon: 'चं', Mars: 'मं', Mercury: 'बु', Jupiter: 'गु', Venus: 'शु', Saturn: 'श', Rahu: 'रा', Ketu: 'के' };
+const VIM_COLORS = {
+    Sun: '#dc2626',
+    Moon: '#0f172a',
+    Mars: '#e11d48',
+    Mercury: '#15803d',
+    Jupiter: '#ea580c',
+    Venus: '#db2777',
+    Saturn: '#1d4ed8',
+    Rahu: '#475569',
+    Ketu: '#7c2d12',
+};
+const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_SHORT_HI = ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'];
+
+export const ClassicVimshottariBox = ({ worksheetData, rowCount = 12 }) => {
+    const [dashaLevel, setDashaLevel] = useState(5); // 1=MD, 2=AD, 3=PD, 4=SD, 5=PrD
+    const [dayShift, setDayShift] = useState(0); // days offset from today
+    const [lang, setLang] = useState('en'); // 'en' | 'hi'
+
+    const LEVEL_NAMES = {
+        en: { 1: 'MD', 2: 'AD', 3: 'PD', 4: 'SD', 5: 'PrD' },
+        hi: { 1: 'महा', 2: 'अंतर', 3: 'प्रत्यं', 4: 'सूक्ष्म', 5: 'प्राण' },
+    };
+
+    const rows = React.useMemo(() => {
+        try {
+            let ws = worksheetData;
+            if (!ws || !ws.planet_positions) {
+                const savedWs = localStorage.getItem('worksheetData');
+                if (savedWs) ws = JSON.parse(savedWs);
+            }
+            const formRaw = localStorage.getItem('kundaliFormData');
+            const formData = formRaw ? JSON.parse(formRaw) : null;
+
+            const basic = ws?.basic_details || ws?.birth_details || {};
+            const meta = ws?.meta || {};
+
+            // Parse birth date reliably (supports YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY, and kundaliFormData)
+            let birthDate = null;
+            if (basic.year && basic.month && basic.day) {
+                birthDate = new Date(
+                    Number(basic.year),
+                    Number(basic.month) - 1,
+                    Number(basic.day),
+                    Number(basic.hour || 0),
+                    Number(basic.minute || 0)
+                );
+            }
+            if ((!birthDate || Number.isNaN(birthDate.getTime())) && formData?.date) {
+                const [y, m, d] = String(formData.date).split(/[-/]/).map(Number);
+                const [hh, mm] = String(formData.time || '12:00').split(':').map(Number);
+                if (y > 1900 && m >= 1 && d >= 1) {
+                    birthDate = new Date(y, m - 1, d, hh || 0, mm || 0);
+                }
+            }
+            if (!birthDate || Number.isNaN(birthDate.getTime())) {
+                const rawStr = String(basic.birth_datetime || meta.date || basic.date || '').trim();
+                const dmy = rawStr.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+                const ymd = rawStr.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2}))?/);
+                if (ymd) {
+                    birthDate = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]), Number(ymd[4] || 0), Number(ymd[5] || 0));
+                } else if (dmy) {
+                    birthDate = new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]), Number(dmy[4] || 0), Number(dmy[5] || 0));
+                } else if (rawStr) {
+                    const parsed = new Date(rawStr);
+                    if (!Number.isNaN(parsed.getTime())) birthDate = parsed;
+                }
+            }
+            if (!birthDate || Number.isNaN(birthDate.getTime())) birthDate = new Date();
+
+            const SIGN_MAP = {
+                aries: 0, mesha: 0, taurus: 1, vrishabha: 1, gemini: 2, mithuna: 2,
+                cancer: 3, karkata: 3, karka: 3, leo: 4, simha: 4, virgo: 5, kanya: 5,
+                libra: 6, tula: 6, scorpio: 7, vrishchika: 7, sagittarius: 8, dhanus: 8,
+                capricorn: 9, makara: 9, aquarius: 10, kumbha: 10, pisces: 11, meena: 11,
+            };
+
+            const pPos = Array.isArray(ws?.planet_positions) ? ws.planet_positions : [];
+            const moonObj = pPos.find((p) => (p.planet || p.name || '').toLowerCase() === 'moon');
+            let moonLon = 0;
+            if (moonObj) {
+                if (typeof moonObj.longitude === 'number') moonLon = moonObj.longitude;
+                else if (typeof moonObj.abs_deg === 'number') moonLon = moonObj.abs_deg;
+                else if (typeof moonObj.lon === 'number') moonLon = moonObj.lon;
+                else if (typeof moonObj.degree === 'number') {
+                    const sIdx = moonObj.sign ? SIGN_MAP[moonObj.sign.toLowerCase().trim()] : undefined;
+                    moonLon = (moonObj.degree >= 30 || sIdx === undefined || sIdx === 0)
+                        ? moonObj.degree
+                        : sIdx * 30 + moonObj.degree;
+                }
+            }
+            const normLon = ((moonLon % 360) + 360) % 360;
+            const nakSpan = 360 / 27;
+            const nakIdx = Math.floor(normLon / nakSpan);
+            const fracElapsed = (normLon - nakIdx * nakSpan) / nakSpan;
+            const startLordIdx = nakIdx % 9;
+
+            const addYrs = (dt, yrs) => new Date(dt.getTime() + yrs * 365.2425 * 24 * 3600 * 1000);
+            const buildSub = (pLord, sDt, eDt) => {
+                const sMs = sDt.getTime();
+                const span = eDt.getTime() - sMs;
+                const pIdx = VIM_ORDER.indexOf(pLord);
+                const out = [];
+                let c = sMs;
+                for (let i = 0; i < 9; i++) {
+                    const lord = VIM_ORDER[(pIdx + i) % 9];
+                    const dur = (span * VIM_YEARS[lord]) / 120;
+                    out.push({ lord, start: new Date(c), end: new Date(c + dur) });
+                    c += dur;
+                }
+                return out;
+            };
+
+            const mds = [];
+            let cur = new Date(birthDate.getTime());
+            for (let i = 0; i < 18; i++) {
+                const lord = VIM_ORDER[(startLordIdx + i) % 9];
+                const yrs = VIM_YEARS[lord];
+                const tStart = i === 0 ? addYrs(cur, -fracElapsed * yrs) : new Date(cur.getTime());
+                const end = addYrs(tStart, yrs);
+                mds.push({ lord, trueStart: tStart, start: i === 0 ? new Date(birthDate.getTime()) : tStart, end });
+                cur = end;
+            }
+
+            const refDate = new Date(Date.now() + dayShift * 24 * 3600 * 1000);
+            const refMs = refDate.getTime();
+            const findAct = (arr) => arr.find((x) => refMs >= x.start.getTime() && refMs <= x.end.getTime()) || arr[0];
+
+            const activeMD = findAct(mds);
+            const adList = buildSub(activeMD.lord, activeMD.trueStart, activeMD.end);
+            const activeAD = findAct(adList);
+            const pdList = buildSub(activeAD.lord, activeAD.start, activeAD.end);
+            const activePD = findAct(pdList);
+            const sdList = buildSub(activePD.lord, activePD.start, activePD.end);
+
+            let allItems = [];
+            if (dashaLevel === 1) {
+                allItems = mds.map((m) => ({
+                    lords: [m.lord],
+                    start: m.start,
+                    isCurrent: refMs >= m.start.getTime() && refMs <= m.end.getTime(),
+                }));
+            } else if (dashaLevel === 2) {
+                allItems = adList.map((a) => ({
+                    lords: [activeMD.lord, a.lord],
+                    start: a.start,
+                    isCurrent: refMs >= a.start.getTime() && refMs <= a.end.getTime(),
+                }));
+            } else if (dashaLevel === 3) {
+                allItems = pdList.map((p) => ({
+                    lords: [activeMD.lord, activeAD.lord, p.lord],
+                    start: p.start,
+                    isCurrent: refMs >= p.start.getTime() && refMs <= p.end.getTime(),
+                }));
+            } else if (dashaLevel === 4) {
+                allItems = sdList.map((s) => ({
+                    lords: [activeMD.lord, activeAD.lord, activePD.lord, s.lord],
+                    start: s.start,
+                    isCurrent: refMs >= s.start.getTime() && refMs <= s.end.getTime(),
+                }));
+            } else {
+                sdList.forEach((sd) => {
+                    buildSub(sd.lord, sd.start, sd.end).forEach((prd) => {
+                        allItems.push({
+                            lords: [activeMD.lord, activeAD.lord, activePD.lord, sd.lord, prd.lord],
+                            start: prd.start,
+                            isCurrent: refMs >= prd.start.getTime() && refMs <= prd.end.getTime(),
+                        });
+                    });
+                });
+            }
+
+            const curIdx = Math.max(0, allItems.findIndex((r) => r.isCurrent));
+            const startIdx = Math.max(0, Math.min(Math.max(0, allItems.length - rowCount), curIdx - 1));
+            return allItems.slice(startIdx, startIdx + rowCount);
+        } catch {
+            return [];
+        }
+    }, [worksheetData, dashaLevel, dayShift, rowCount]);
+
+    const fmtDate = (d) => {
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return `${dd}-${mm}-${yyyy}`;
+    };
+
+    return (
+        <div className="flex flex-col h-full w-full bg-[#ffffe0] border border-[#1d4ed8] overflow-hidden" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
+            {/* Rounded Blue-Bordered Header matching Reference Image */}
+            <div className="bg-white border-b-2 border-[#1d4ed8] rounded-b-lg px-2.5 py-0.5 flex items-center justify-between shrink-0">
+                <span className="text-[14px] font-bold text-black leading-tight">
+                    {lang === 'hi' ? 'विंशोत्तरी दशा' : 'Vimshottari'}{' '}
+                    <span className="text-[11px] text-blue-800">
+                        ({LEVEL_NAMES[lang][dashaLevel]}
+                        {dayShift !== 0 ? `, ${dayShift > 0 ? `+${dayShift}d` : `${dayShift}d`}` : ''})
+                    </span>
+                </span>
+                <div className="flex items-center gap-0.5 text-black text-[12px]">
+                    <button
+                        type="button"
+                        onClick={() => setLang((l) => (l === 'en' ? 'hi' : 'en'))}
+                        className="px-1.5 py-0.5 mr-1 rounded bg-blue-100 hover:bg-blue-200 text-blue-900 font-bold text-[10px] cursor-pointer"
+                        title="Switch between English & Hindi"
+                    >
+                        {lang === 'en' ? 'हिंदी' : 'EN'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setDashaLevel((lvl) => Math.max(1, lvl - 1))}
+                        disabled={dashaLevel <= 1}
+                        title="Decrease Dasha Level (MD ← AD ← PD ← SD ← PrD)"
+                        className="px-1 hover:bg-blue-100 rounded cursor-pointer disabled:opacity-35"
+                    >
+                        ◀
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setDashaLevel((lvl) => Math.min(5, lvl + 1))}
+                        disabled={dashaLevel >= 5}
+                        title="Increase Dasha Level (MD → AD → PD → SD → PrD)"
+                        className="px-1 hover:bg-blue-100 rounded cursor-pointer disabled:opacity-35"
+                    >
+                        ▶
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setDayShift((d) => d - 1)}
+                        title="Decrease Day (-1 day from current Dasha)"
+                        className="px-1 hover:bg-blue-100 rounded cursor-pointer"
+                    >
+                        ▲
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setDayShift((d) => d + 1)}
+                        title="Increase Day (+1 day from current Dasha)"
+                        className="px-1 hover:bg-blue-100 rounded cursor-pointer"
+                    >
+                        ▼
+                    </button>
+                </div>
+            </div>
+
+            {/* Compact Row 5-Level Dasha List */}
+            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-2.5 py-1 bg-[#ffffe0]">
+                {rows.map((r, idx) => (
+                    <div
+                        key={idx}
+                        className={`flex items-center gap-4 ${rowCount >= 15 ? 'text-[12.5px] leading-[1.22]' : 'text-[13.5px] leading-[1.32]'} whitespace-nowrap ${r.isCurrent ? 'bg-blue-100/80 font-bold rounded px-1 -mx-1' : ''}`}
+                    >
+                        <span className="w-[128px] shrink-0 font-semibold">
+                            {r.lords.map((lord, li) => (
+                                <React.Fragment key={li}>
+                                    <span style={{ color: VIM_COLORS[lord] || '#000' }}>
+                                        {lang === 'hi' ? (VIM_ABBR_HI[lord] || lord) : (VIM_ABBR[lord] || lord.slice(0, 2))}
+                                    </span>
+                                    {li < r.lords.length - 1 ? <span className="text-slate-600">-</span> : null}
+                                </React.Fragment>
+                            ))}
+                        </span>
+                        <span className="w-[38px] shrink-0 text-black">
+                            {lang === 'hi' ? DAYS_SHORT_HI[r.start.getDay()] : DAYS_SHORT[r.start.getDay()]}
+                        </span>
+                        <span className="text-black">{fmtDate(r.start)}</span>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+};
+
 export default function ClassicLayoutViewer3({ data: worksheetData }) {
     if (!worksheetData) return null;
 
@@ -443,17 +719,41 @@ export default function ClassicLayoutViewer3({ data: worksheetData }) {
     };
 
     return (
-        <div id="pdf-classic-content" className="h-screen w-screen bg-[#fff0d6] font-sans flex flex-col overflow-y-auto overflow-x-hidden custom-scrollbar text-[#333]">
-            <button onClick={handleExportPDF} className="absolute top-2 right-2 z-[100] bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[12px] font-black uppercase shadow-lg border border-emerald-500/30 transition-all cursor-pointer">Export PDF</button>
-            {/* Main Container: Left Block and Right Block */}
-            <div className="flex-1 flex gap-2 bg-[#f0f0f0] p-1 h-full w-full min-h-[500px]">
+        <div id="pdf-classic-content" className="h-screen w-screen bg-[#f0f0f0] font-sans flex flex-col overflow-hidden text-[#333]">
+            {/* Compact Top Toolbar */}
+            <div className="h-9 bg-[#112d6b] text-white px-3 flex items-center justify-between shrink-0 shadow-xs">
+                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300">
+                    <span>☸️ Classic Vedic Layout 3</span>
+                    {worksheetData?.meta?.name && (
+                        <span className="text-white font-bold normal-case">— {worksheetData.meta.name}</span>
+                    )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={handleExportPDF}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-[11px] font-black uppercase shadow-xs cursor-pointer transition"
+                    >
+                        Export PDF
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => window.close()}
+                        className="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded text-[11px] font-bold uppercase cursor-pointer transition"
+                    >
+                        ✕ Close
+                    </button>
+                </div>
+            </div>
 
-                {/* Left Block: Fixed Width (54rem) for D1, D9, and Tables */}
-                <div className="w-[54rem] shrink-0 flex flex-col gap-1">
+            {/* Single-Screen Non-Scrolling Main Container */}
+            <div className="flex-1 min-h-0 grid grid-cols-12 gap-1.5 bg-[#f0f0f0] p-1 overflow-hidden">
 
-                    {/* Top Row: D1 (Full Width of Left Block) */}
-                    <div className="flex-[5.5] flex min-h-0 w-full">
-                        {/* Birth Chart */}
+                {/* Left Block (6 cols): Birth Chart on top, Vimshottari Dasha & Shadbala below */}
+                <div className="col-span-6 min-h-0 flex flex-col gap-1 overflow-hidden">
+
+                    {/* Top Row: D1 Birth Chart (55%) */}
+                    <div className="flex-[55] flex min-h-0 w-full overflow-hidden">
                         <div className="flex-1 bg-[#ffffe0] border border-[#8ec5e6] shadow-sm flex flex-col overflow-hidden rounded-sm min-h-0">
                             <div className="flex-1 p-0 flex items-center justify-center bg-white/50 min-h-0">
                                 <ZodiacChart houses={transitHouses || d1Houses} variant="legacy" title="Birth Chart" defaultRect={true} hideOuterRect={true} hideLegend={true} scaleText={1.5} />
@@ -461,32 +761,34 @@ export default function ClassicLayoutViewer3({ data: worksheetData }) {
                         </div>
                     </div>
 
-                    {/* Bottom Row: Data Tables */}
-                    <div className="flex-[4.5] flex gap-1 min-h-0 w-full">
-                        <div className="flex-1 border border-[#8ec5e6] shadow-sm flex flex-col overflow-hidden rounded-sm bg-white min-w-0">
-                            <div className="bg-[#e6f3f7] border-b border-[#8ec5e6] px-3 py-1 text-[12px] text-[#0a4d7a] font-bold tracking-tight shrink-0">Birth Chart (Degrees)</div>
-                            <DegreeTable pPos={transitPositions || planetPositions} worksheetData={worksheetData} />
+                    {/* Bottom Row: Vimshottari Dasha & Shadbala (45%) */}
+                    <div className="flex-[45] flex gap-1 min-h-0 w-full overflow-hidden">
+                        <div className="flex-[45] shadow-sm flex flex-col overflow-hidden rounded-sm min-w-0 min-h-0">
+                            <ClassicVimshottariBox worksheetData={worksheetData} rowCount={12} />
                         </div>
-                        <div className="flex-1 border border-[#8ec5e6] shadow-sm flex flex-col overflow-hidden rounded-sm bg-white min-w-0">
-                            <div className="bg-[#e6f3f7] border-b border-[#8ec5e6] px-3 py-1 text-[12px] text-[#0a4d7a] font-bold tracking-tight shrink-0">Birth Chart (Dignity)</div>
-                            <DignityTable shadbalaData={shadbalaData} worksheetData={worksheetData} pPos={transitPositions || planetPositions} />
+                        <div className="flex-[55] flex flex-col overflow-hidden shadow-sm rounded-sm min-w-0 min-h-0">
+                            <ShadbalaRatioChart title="Shad Bala" data={shadbalaData} />
                         </div>
                     </div>
 
                 </div>
 
-                {/* Right Block: D9, Vimshottari & Shadbala */}
-                <div className="flex-1 flex flex-col gap-1 min-[220px] min-w-0">
-                    <div className="flex-1 bg-[#ffffe0] border border-[#8ec5e6] shadow-sm flex flex-col overflow-hidden rounded-sm min-h-0">
+                {/* Right Block (6 cols): D9 Navamsha on top, Birth Chart (Degrees) & Birth Chart (Dignity) below */}
+                <div className="col-span-6 min-h-0 flex flex-col gap-1 min-w-0 overflow-hidden">
+                    <div className="flex-[48] bg-[#ffffe0] border border-[#8ec5e6] shadow-sm flex flex-col overflow-hidden rounded-sm min-h-0">
                         <div className="flex-1 p-0 flex items-center justify-center bg-white/50 min-h-0">
                             <ZodiacChart houses={d9Houses.length > 0 ? d9Houses : d1Houses} variant="legacy" title="D9 Navamsha (spouse)" defaultRect={true} hideOuterRect={true} hideLegend={true} scaleText={2.0} />
                         </div>
                     </div>
-                    <div className="flex-1 bg-white border border-[#8ec5e6] shadow-sm flex flex-col overflow-hidden rounded-sm min-h-0">
-                        <VimshottariTable data={worksheetData} hideMarriageDasha={true} />
-                    </div>
-                    <div className="flex-[0.6] flex flex-col overflow-hidden shadow-sm rounded-sm min-h-0">
-                        <ShadbalaRatioChart title="Shad Bala" data={shadbalaData} />
+                    <div className="flex-[52] flex gap-1 min-h-0 w-full overflow-hidden">
+                        <div className="flex-1 border border-[#8ec5e6] shadow-sm flex flex-col overflow-hidden rounded-sm bg-white min-w-0 min-h-0">
+                            <div className="bg-[#e6f3f7] border-b border-[#8ec5e6] px-2.5 py-0.5 text-[11px] text-[#0a4d7a] font-bold tracking-tight shrink-0">Birth Chart (Degrees)</div>
+                            <DegreeTable pPos={transitPositions || planetPositions} worksheetData={worksheetData} />
+                        </div>
+                        <div className="flex-1 border border-[#8ec5e6] shadow-sm flex flex-col overflow-hidden rounded-sm bg-white min-w-0 min-h-0">
+                            <div className="bg-[#e6f3f7] border-b border-[#8ec5e6] px-2.5 py-0.5 text-[11px] text-[#0a4d7a] font-bold tracking-tight shrink-0">Birth Chart (Dignity)</div>
+                            <DignityTable shadbalaData={shadbalaData} worksheetData={worksheetData} pPos={transitPositions || planetPositions} />
+                        </div>
                     </div>
                 </div>
 

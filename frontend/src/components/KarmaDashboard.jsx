@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 
-export default function KarmaDashboard() {
+export default function KarmaDashboard({ vertical = false } = {}) {
   const [data, setData] = useState({ career: 0, marriage: 0, spirituality: 0 });
   const [loading, setLoading] = useState(true);
 
@@ -30,7 +30,7 @@ export default function KarmaDashboard() {
       <div className="border-b border-[#005c99] px-2 py-1 text-[15px] text-[#00008b] font-medium bg-white rounded-t-[10px] mx-[2px] mt-[2px] border-[1px] flex items-center justify-between">
         <span>Karma Dashboard (Jaimini Pro)</span>
       </div>
-      <div className="p-4 grid grid-cols-3 gap-4 text-center">
+      <div className={vertical ? "p-2 grid grid-cols-1 gap-2 text-center" : "p-4 grid grid-cols-3 gap-4 text-center"}>
         <div className="p-4 bg-[#ffffea] border border-[#005c99] rounded shadow-sm">
           <div className="text-xl font-bold text-[#00008b]">{data.career}%</div>
           <div className="text-sm text-gray-700">Career Activation</div>

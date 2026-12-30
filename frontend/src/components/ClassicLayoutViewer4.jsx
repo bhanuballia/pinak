@@ -3,6 +3,7 @@ import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import ZodiacChart from "./ZodiacChart";
 import VimshottariTable from "./VimshottariTable";
+import { ClassicVimshottariBox } from "./ClassicLayoutViewer3";
 import { RelationshipTable } from "./PlanetaryRelationshipsViewer";
 import { TransitPanel } from "./InteractiveWorksheet";
 
@@ -290,9 +291,9 @@ export default function ClassicLayoutViewer4({ data }) {
 
                 {/* Bottom Row: Vimshottari | D1 | Transit */}
                 <div className="flex-[2.8] flex gap-1 min-h-0 mt-1">
-                    {/* Left: Vimshottari Table */}
+                    {/* Left: Classic 5-Level Vimshottari Dasha Box */}
                     <div className="flex-1 border-2 border-green-700/50 shadow-sm flex flex-col overflow-hidden rounded-sm bg-white min-w-0">
-                        <VimshottariTable data={data} hideMarriageDasha={true} />
+                        <ClassicVimshottariBox worksheetData={data} rowCount={12} />
                     </div>
 
                     {/* Middle: Birth Chart */}

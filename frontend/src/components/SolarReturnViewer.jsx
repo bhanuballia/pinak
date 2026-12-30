@@ -116,50 +116,50 @@ const SolarReturnViewer = () => {
 
   // Render a tiny title bar for each chart to match the image
   const ChartWrapper = ({ title, houses }) => (
-    <div className="flex flex-col h-full bg-transparent p-1">
+    <div className="flex flex-col h-full min-h-0 bg-transparent p-0.5 overflow-hidden">
       {/* Pill-shaped title overlapping the chart border */}
-      <div className="relative z-10 flex justify-start -mb-2.5 ml-2">
-        <div className="bg-white border-[1.5px] border-[#0066cc] rounded-full px-3 py-0.5 text-[#0066cc] text-[10px] md:text-xs font-bold font-sans whitespace-nowrap overflow-hidden text-ellipsis shadow-sm">
+      <div className="relative z-10 flex justify-start -mb-2.5 ml-2 shrink-0">
+        <div className="bg-white border-[1.5px] border-[#0066cc] rounded-full px-3 py-0.5 text-black text-[12px] md:text-xs font-bold font-sans whitespace-nowrap overflow-hidden text-ellipsis shadow-sm">
           {title}
         </div>
       </div>
 
       {/* Chart Container */}
-      <div className="flex-1 bg-[#ffffe6] border-[1.5px] border-[#0066cc] p-1 pt-3 min-h-[200px] md:min-h-[260px] relative">
+      <div className="flex-1 min-h-0 bg-[#ffffe6] border-[1.5px] border-[#0066cc] p-1 pt-3 relative overflow-hidden">
         <div className="absolute inset-0 pt-3 pb-1 px-1 z-0">
-          <ZodiacChart houses={houses} hideTitle={true} variant="legacy" defaultRect={true} scaleText={1.8} />
+          <ZodiacChart houses={houses} hideTitle={true} variant="legacy" defaultRect={true} scaleText={2.3} />
         </div>
       </div>
     </div>
   )
 
   return (
-    <div className="min-h-screen bg-[#ffcccc] flex flex-col font-sans">
+    <div className="h-screen w-screen overflow-hidden bg-[#ffcccc] flex flex-col font-sans">
       {/* Header matching Parashara Light style */}
-      <div className="bg-white border-b border-black flex justify-between items-center px-2 py-0.5 text-xs text-black shadow-sm font-sans">
+      <div className="bg-white border-b border-black flex justify-between items-center px-2 py-0.5 text-xs text-black shadow-sm font-sans shrink-0">
         <span>{user_info}</span>
-        <span>86. Monthly Solar Return 3 month overview</span>
+        <span> Monthly Solar Return 3 Month</span>
       </div>
 
-      {/* Main Content Area */}
-      <div className="flex-1 p-2 flex flex-col gap-2 max-w-[1400px] w-full mx-auto">
+      {/* Single-Screen 3-Row Grid (No Scrolling) */}
+      <div className="flex-1 min-h-0 p-1.5 grid grid-rows-3 gap-1.5 max-w-[1440px] w-full mx-auto overflow-hidden">
 
         {/* Row 1: Birth Chart */}
-        <div className="flex w-full md:w-1/3">
-          <div className="w-full">
-            <ChartWrapper title={birth_chart.title} houses={birth_chart.houses} />
+        <div className="grid grid-cols-3 gap-1.5 min-h-0 h-full">
+          <div className="min-h-0 h-full">
+            <ChartWrapper title={birth_chart.title} houses={birth_chart.houses} scaleText={1.8} />
           </div>
         </div>
 
         {/* Row 2: Progression Charts */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 w-full">
+        <div className="grid grid-cols-3 gap-1.5 min-h-0 h-full">
           {progression_charts.map((c, idx) => (
             <ChartWrapper key={idx} title={c.title} houses={c.houses} />
           ))}
         </div>
 
         {/* Row 3: Local Progression Charts */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 w-full">
+        <div className="grid grid-cols-3 gap-1.5 min-h-0 h-full">
           {local_charts.map((c, idx) => (
             <ChartWrapper key={idx} title={c.title} houses={c.houses} />
           ))}
@@ -167,7 +167,7 @@ const SolarReturnViewer = () => {
       </div>
 
       {/* Footer matching Parashara Light style */}
-      <div className="bg-[#ffffcc] border-t border-black px-2 py-1 text-xs text-black font-sans mt-auto">
+      <div className="bg-[#ffffcc] border-t border-black px-2 py-0.5 text-[14px] text-black font-sans shrink-0">
         This worksheet shows the Monthly progression chart and Local Monthly progression chart for last month, the current month and next month.
       </div>
     </div>

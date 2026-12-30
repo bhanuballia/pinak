@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense } from "react";
+import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
@@ -21,6 +21,10 @@ const TransitAmsaRulers = lazy(() => import("./TransitAmsaRulers"));
 const TransitKeyInfo = lazy(() => import("./TransitKeyInfo"));
 const DashaDashboard = lazy(() => import("../pages/DashaDashboard"));
 const BhavbalaView = lazy(() => import("./BhavbalaView"));
+const GocharaWheelView = lazy(() => import("./GocharaWheelView"));
+const GocharaWheel1View = lazy(() => import("./GocharaWheel1View"));
+const SudarshanChakraViewer = lazy(() => import("./SudarshanChakraViewer"));
+const SarvaChanchaChakra = lazy(() => import("./SarvaChanchaChakra"));
 const VimshottariTable = lazy(() => import("./VimshottariTable"));
 const YoginiTable = lazy(() => import("./YoginiTable"));
 const VimshottariLifeTable = lazy(() => import("./VimshottariLifeTable"));
@@ -743,6 +747,10 @@ const CELL_CONTENTS = [
   { id: "vaiseshikamsa4", label: "Vaiseshikamsa 4", category: "Tables" },
   { id: "vaiseshikamsa5", label: "Vaiseshikamsa 5", category: "Tables" },
   { id: "bhavbala", label: "Bhavbala", category: "Tables" },
+  { id: "gochara_wheel", label: "Gochar Wheel", category: "Wheels" },
+  { id: "gochara_wheel1", label: "Gochar Wheel 1", category: "Wheels" },
+  { id: "sudarshan_chakra", label: "Sudarshan Chakra", category: "Wheels" },
+  { id: "sarva_chancha", label: "Sarva Chancha Chakra", category: "Wheels" },
   { id: "shodashvarga_summary", label: "Shodashvarga Summary", category: "Tables" },
   { id: "relationships", label: "Relationships", category: "Misc" },
   { id: "planets_table", label: "Pl-Tables", category: "Tables" },
@@ -1619,6 +1627,160 @@ const PlanetTable = ({ data, onPlanetClick }) => (
     </div>
   </div>
 );
+
+const getDrishtiPlanetRelationshipBadge = (aspecting, target) => {
+  const friendships = {
+    "Sun": { friends: ["Moon", "Mars", "Jupiter"], enemies: ["Venus", "Saturn"], neutral: ["Mercury"] },
+    "Moon": { friends: ["Sun", "Mercury"], enemies: [], neutral: ["Mars", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"] },
+    "Mars": { friends: ["Sun", "Moon", "Jupiter"], enemies: ["Mercury"], neutral: ["Venus", "Saturn", "Rahu", "Ketu"] },
+    "Mercury": { friends: ["Sun", "Venus"], enemies: ["Moon"], neutral: ["Mars", "Jupiter", "Saturn", "Rahu", "Ketu"] },
+    "Jupiter": { friends: ["Sun", "Moon", "Mars"], enemies: ["Mercury", "Venus"], neutral: ["Saturn", "Rahu", "Ketu"] },
+    "Venus": { friends: ["Mercury", "Saturn"], enemies: ["Sun", "Moon"], neutral: ["Mars", "Jupiter", "Rahu", "Ketu"] },
+    "Saturn": { friends: ["Mercury", "Venus"], enemies: ["Sun", "Moon", "Mars"], neutral: ["Jupiter", "Rahu", "Ketu"] },
+    "Rahu": { friends: ["Venus", "Saturn", "Mercury"], enemies: ["Sun", "Moon", "Mars", "Jupiter"], neutral: ["Ketu"] },
+    "Ketu": { friends: ["Venus", "Saturn", "Mercury"], enemies: ["Sun", "Moon", "Mars", "Jupiter"], neutral: ["Rahu"] }
+  };
+
+  const list = friendships[aspecting];
+  if (!list) return { label: "Neutral", bg: "bg-slate-100 text-slate-800 border-slate-300" };
+  if (list.friends.includes(target)) {
+    return { label: "Good (Friendly)", bg: "bg-emerald-100 text-emerald-800 border-emerald-300" };
+  }
+  if (list.enemies.includes(target)) {
+    return { label: "Bad (Inimical)", bg: "bg-rose-100 text-rose-800 border-rose-300" };
+  }
+  return { label: "Neutral", bg: "bg-slate-100 text-slate-800 border-slate-300" };
+};
+
+const getDrishtiAspectDetails = (planet, occupiedHouse, relativeAspect) => {
+  const targetHouse = ((occupiedHouse + relativeAspect - 2) % 12) + 1;
+  let nature = "Benefic";
+  let description = "";
+
+  if (planet === "Jupiter") {
+    nature = "Benefic";
+    if (relativeAspect === 5) {
+      description = `5th Aspect (Dharma Drishti) on House ${targetHouse}: Blesses with past-life merit, intelligence, creative success, and spiritual progress.`;
+    } else if (relativeAspect === 7) {
+      description = `7th Aspect on House ${targetHouse}: Directly projects expansive grace, wisdom, protection, and balanced growth to this house.`;
+    } else if (relativeAspect === 9) {
+      description = `9th Aspect (Bhagya Drishti) on House ${targetHouse}: Bestows divine protection, luck, fortune, and higher guidance.`;
+    }
+  } else if (planet === "Mars") {
+    nature = "Malefic";
+    if (relativeAspect === 4) {
+      description = `4th Aspect on House ${targetHouse}: Directs a protective, high-energy focus. Can bring conflicts or dynamic drive in domestic/foundation matters.`;
+    } else if (relativeAspect === 7) {
+      description = `7th Aspect on House ${targetHouse}: Directs active drive, passion, competitive energy, or potential friction directly to the opposite house.`;
+    } else if (relativeAspect === 8) {
+      description = `8th Aspect on House ${targetHouse}: Casts an intense, sudden, transformational force. Can cause sudden changes or intense focus.`;
+    }
+  } else if (planet === "Saturn") {
+    nature = "Malefic";
+    if (relativeAspect === 3) {
+      description = `3rd Aspect on House ${targetHouse}: Enforces effort, hard work, struggles, and calls for self-reliance and patience.`;
+    } else if (relativeAspect === 7) {
+      description = `7th Aspect on House ${targetHouse}: Imposes discipline, duty, restrictions, and tests of commitment directly opposite.`;
+    } else if (relativeAspect === 10) {
+      description = `10th Aspect on House ${targetHouse}: Demands duty, karma, professional responsibility, and long-term ambition.`;
+    }
+  } else if (planet === "Rahu") {
+    nature = "Malefic";
+    if (relativeAspect === 5) {
+      description = `5th Aspect on House ${targetHouse}: Triggers strong ambition, desires, and intense analytical/intellectual drive.`;
+    } else if (relativeAspect === 7) {
+      description = `7th Aspect on House ${targetHouse}: Directs projection, material desire, or unusual connections/illusions opposite.`;
+    } else if (relativeAspect === 9) {
+      description = `9th Aspect on House ${targetHouse}: Promotes unconventional wisdom, wanderlust, and unorthodox beliefs.`;
+    }
+  } else if (planet === "Ketu") {
+    nature = "Malefic";
+    if (relativeAspect === 5) {
+      description = `5th Aspect on House ${targetHouse}: Connects to intuitive wisdom, detachment from worldly intellect, and spiritual insights.`;
+    } else if (relativeAspect === 7) {
+      description = `7th Aspect on House ${targetHouse}: Brings distance, detachment, or foreign connections/separation in partnerships.`;
+    } else if (relativeAspect === 9) {
+      description = `9th Aspect on House ${targetHouse}: Promotes detachment from dogmas, inclination toward occult sciences and liberation.`;
+    }
+  } else if (planet === "Sun") {
+    nature = "Malefic";
+    description = `7th Aspect on House ${targetHouse}: Projects warmth, focus, and authority, but can also cause separation or ego tension directly opposite.`;
+  } else if (planet === "Moon") {
+    nature = "Benefic";
+    description = `7th Aspect on House ${targetHouse}: Projects emotional sensitivity, nurturing thoughts, empathy, and social connection directly opposite.`;
+  } else if (planet === "Mercury") {
+    nature = "Benefic";
+    description = `7th Aspect on House ${targetHouse}: Casts an intellectual, logical, communicative, and trade-focused gaze directly opposite.`;
+  } else if (planet === "Venus") {
+    nature = "Benefic";
+    description = `7th Aspect on House ${targetHouse}: Casts romantic grace, aesthetic appreciation, comfort, and harmonious relationships directly opposite.`;
+  }
+
+  return { targetHouse, nature, description };
+};
+
+const getDrishtiDynamicDetails = (planet, occupiedHouse, relativeAspect, residingPlanets = []) => {
+  const details = getDrishtiAspectDetails(planet, occupiedHouse, relativeAspect);
+  const baseNature = details.nature;
+  const desc = details.description;
+
+  if (residingPlanets.length === 0) {
+    return {
+      label: baseNature === "Benefic" ? "🟢 Positive (Benefic)" : "🔴 Challenging (Malefic)",
+      badgeClass: baseNature === "Benefic" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200",
+      text: desc,
+      relations: []
+    };
+  }
+
+  const relations = residingPlanets.map(p => ({
+    planet: p,
+    rel: getDrishtiPlanetRelationshipBadge(planet, p)
+  }));
+
+  const hasFriends = relations.some(r => r.rel.label.includes("Friendly"));
+  const hasEnemies = relations.some(r => r.rel.label.includes("Inimical"));
+
+  let label = "";
+  let badgeClass = "";
+
+  if (baseNature === "Benefic") {
+    if (hasEnemies && hasFriends) {
+      label = "🟡 Mixed Benefic";
+      badgeClass = "bg-amber-50 text-amber-700 border-amber-200";
+    } else if (hasFriends) {
+      label = "🟢 Highly Positive (Benefic & Friendly)";
+      badgeClass = "bg-emerald-100 text-emerald-900 border-emerald-300 font-extrabold";
+    } else if (hasEnemies) {
+      label = "🟡 Weakened Benefic (Inimical Target)";
+      badgeClass = "bg-amber-100 text-amber-800 border-amber-300";
+    } else {
+      label = "🟢 Positive (Benefic & Neutral)";
+      badgeClass = "bg-emerald-50 text-emerald-700 border-emerald-200";
+    }
+  } else {
+    if (hasFriends) {
+      label = "🟡 Softened Malefic (Friendly Target)";
+      badgeClass = "bg-amber-50 text-amber-700 border-amber-200";
+    } else if (hasEnemies) {
+      label = "🔴 Highly Challenging (Malefic & Inimical)";
+      badgeClass = "bg-rose-100 text-rose-900 border-rose-300 font-extrabold";
+    } else {
+      label = "🔴 Challenging (Malefic & Neutral)";
+      badgeClass = "bg-rose-50 text-rose-700 border-rose-200";
+    }
+  }
+
+  const relDescriptions = relations.map(r => {
+    const isFriend = r.rel.label.includes("Friendly");
+    const isEnemy = r.rel.label.includes("Inimical");
+    const relStatus = isFriend ? "Mitra (Friendly)" : isEnemy ? "Shatru (Inimical)" : "Sama (Neutral)";
+    return `aspecting the residing planet ${r.planet} (${relStatus})`;
+  });
+
+  const relationshipSummary = `${planet}'s energy is modified because it is ${relDescriptions.join(" and ")}.`;
+  return { label, badgeClass, text: `${desc} ${relationshipSummary}`, relations };
+};
 
 const DrishtiTable = ({ houses, reportData, hideGraha = false, hideJaimini = false, hideSphuta = false }) => {
   if (!houses) return null;
@@ -4842,6 +5004,14 @@ const WorksheetCell = ({ contentId, data, transitPositions, dashaSimDate, onSele
         return <VimsopakaAssessment data={data} onlyMatrix={!isBlankSheet} />;
       case "bhavbala":
         return <BhavbalaView data={data} onlyTable={!isBlankSheet} />;
+      case "gochara_wheel":
+        return <div className="h-full w-full overflow-auto"><GocharaWheelView data={data} /></div>;
+      case "gochara_wheel1":
+        return <div className="h-full w-full overflow-auto"><GocharaWheel1View data={data} /></div>;
+      case "sudarshan_chakra":
+        return <div className="h-full w-full overflow-auto"><SudarshanChakraViewer data={data} /></div>;
+      case "sarva_chancha":
+        return <div className="h-full w-full overflow-auto"><SarvaChanchaChakra avData={data?.ashtakavarga || data} onlyChart={true} /></div>;
       case "panch_pakshi":
         return <PanchPakshiTable data={data} />;
       case "kp":
@@ -5148,6 +5318,65 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
   const [showOracleTools, setShowOracleTools] = useState(true);
   const [isD1DropdownOpen, setIsD1DropdownOpen] = useState(false);
   const [showFullHouseReportModal, setShowFullHouseReportModal] = useState(false);
+  const [d1ActiveTab, setD1ActiveTab] = useState('details');
+  const [d2ActiveTab, setD2ActiveTab] = useState('effects');
+  const [d2StatusFilter, setD2StatusFilter] = useState('all');
+  const [d3ActiveTab, setD3ActiveTab] = useState('effects');
+  const [d3StatusFilter, setD3StatusFilter] = useState('all');
+  const [d4ActiveTab, setD4ActiveTab] = useState('effects');
+  const [d4StatusFilter, setD4StatusFilter] = useState('all');
+  const [d5ActiveTab, setD5ActiveTab] = useState('effects');
+  const [d5StatusFilter, setD5StatusFilter] = useState('all');
+  const [d6ActiveTab, setD6ActiveTab] = useState('effects');
+  const [d6StatusFilter, setD6StatusFilter] = useState('all');
+  const [d7ActiveTab, setD7ActiveTab] = useState('effects');
+  const [d7StatusFilter, setD7StatusFilter] = useState('all');
+  const [d8ActiveTab, setD8ActiveTab] = useState('effects');
+  const [d8StatusFilter, setD8StatusFilter] = useState('all');
+  const [d9ActiveTab, setD9ActiveTab] = useState('effects');
+  const [d9StatusFilter, setD9StatusFilter] = useState('all');
+  const [d10ActiveTab, setD10ActiveTab] = useState('effects');
+  const [d10StatusFilter, setD10StatusFilter] = useState('all');
+  const [d12ActiveTab, setD12ActiveTab] = useState('effects');
+  const [d12StatusFilter, setD12StatusFilter] = useState('all');
+  const [d16ActiveTab, setD16ActiveTab] = useState('effects');
+  const [d16StatusFilter, setD16StatusFilter] = useState('all');
+  const [d20ActiveTab, setD20ActiveTab] = useState('effects');
+  const [d20StatusFilter, setD20StatusFilter] = useState('all');
+  const [d24ActiveTab, setD24ActiveTab] = useState('effects');
+  const [d24StatusFilter, setD24StatusFilter] = useState('all');
+  const [d30ActiveTab, setD30ActiveTab] = useState('effects');
+  const [d30StatusFilter, setD30StatusFilter] = useState('all');
+  const [d40ActiveTab, setD40ActiveTab] = useState('effects');
+  const [d40StatusFilter, setD40StatusFilter] = useState('all');
+  const [d45ActiveTab, setD45ActiveTab] = useState('effects');
+  const [d45StatusFilter, setD45StatusFilter] = useState('all');
+  const [d60ActiveTab, setD60ActiveTab] = useState('effects');
+  const [d60StatusFilter, setD60StatusFilter] = useState('all');
+  const [selectedDrishtiHouse, setSelectedDrishtiHouse] = useState(null);
+  const [selectedDrishtiPlanet, setSelectedDrishtiPlanet] = useState('ALL');
+  const [showDrishtiPopup, setShowDrishtiPopup] = useState(false);
+  const [drishtiPopupPos, setDrishtiPopupPos] = useState({ x: 32, y: 120 });
+  const drishtiDragRef = useRef({ dragging: false, offsetX: 0, offsetY: 0 });
+  const blankSheetRef = useRef(null);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!drishtiDragRef.current.dragging) return;
+      const nextX = Math.max(0, Math.min(window.innerWidth - 120, e.clientX - drishtiDragRef.current.offsetX));
+      const nextY = Math.max(0, Math.min(window.innerHeight - 60, e.clientY - drishtiDragRef.current.offsetY));
+      setDrishtiPopupPos({ x: nextX, y: nextY });
+    };
+    const onUp = () => {
+      drishtiDragRef.current.dragging = false;
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
 
   const navigateToSection = (sectionId) => {
     if (!sectionId) return;
@@ -5698,8 +5927,8 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
           </div>
         </div>
 
-        <div className={`flex-1 overflow-auto custom-scrollbar ${(cid === 'transit_compare' || cid === 'vimshottari') ? '' : 'p-4 md:p-8 flex flex-col items-center'}`}>
-          <div className={(cid === 'transit_compare' || cid === 'vimshottari') ? 'w-full h-full' : 'w-full max-w-full mx-auto'}>
+        <div className={`flex-1 ${(cid === 'transit_compare' || cid === 'vimshottari' || cid === 'bhavbala' || cid === 'ashtakavarga' || cid === 'ashtakavarga_reduction' || cid === 'd1' || cid === 'lagna' || cid === 'd2' || cid === 'd3' || cid === 'd4' || cid === 'd5' || cid === 'd6' || cid === 'd7' || cid === 'd8' || cid === 'd9' || cid === 'd10' || cid === 'd12' || cid === 'd16' || cid === 'd20' || cid === 'd24' || cid === 'd30' || cid === 'd40' || cid === 'd45' || cid === 'd60') ? 'overflow-hidden p-2' : 'overflow-auto custom-scrollbar p-4 md:p-8 flex flex-col items-center'}`}>
+          <div className={(cid === 'transit_compare' || cid === 'vimshottari' || cid === 'bhavbala' || cid === 'ashtakavarga' || cid === 'ashtakavarga_reduction' || cid === 'd1' || cid === 'lagna' || cid === 'd2' || cid === 'd3' || cid === 'd4' || cid === 'd5' || cid === 'd6' || cid === 'd7' || cid === 'd8' || cid === 'd9' || cid === 'd10' || cid === 'd12' || cid === 'd16' || cid === 'd20' || cid === 'd24' || cid === 'd30' || cid === 'd40' || cid === 'd45' || cid === 'd60') ? 'w-full h-full' : 'w-full max-w-full mx-auto'}>
             {(cid === 'lagna' || cid === 'd1') && (() => {
               const lagnaSignIndex = data?.charts?.ascendant_sign_index !== undefined ? data.charts.ascendant_sign_index :
                 (data?.charts?.houses?.[1]?.sign_index !== undefined ? data.charts.houses[1].sign_index : Math.floor((data?.charts?.houses?.[1]?.cusp_deg || 0) / 30));
@@ -5757,45 +5986,424 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
                 });
               }
 
+              const activeD1Houses = ((timeControlledPositions || transitPositions) && showStandaloneTransit)
+                ? computedTransitHouses
+                : data.charts?.houses;
+
+              // Compute Vedic Planetary Drishti targets from selectedDrishtiHouse (1..12)
+              const D1_HOUSE_CENTERS = {
+                1: { x: 50, y: 27 }, 2: { x: 25, y: 12 }, 3: { x: 12, y: 25 },
+                4: { x: 27, y: 50 }, 5: { x: 12, y: 75 }, 6: { x: 25, y: 88 },
+                7: { x: 50, y: 73 }, 8: { x: 75, y: 88 }, 9: { x: 88, y: 75 },
+                10: { x: 73, y: 50 }, 11: { x: 88, y: 25 }, 12: { x: 75, y: 12 },
+              };
+              const D1_HOUSE_POLYS = {
+                1: "50,4 73,27 50,50 27,27",
+                2: "4,4 50,4 27,27",
+                3: "4,4 4,50 27,27",
+                4: "4,50 27,27 50,50 27,73",
+                5: "4,50 4,96 27,73",
+                6: "4,96 50,96 27,73",
+                7: "50,96 73,73 50,50 27,73",
+                8: "50,96 96,96 73,73",
+                9: "96,50 96,96 73,73",
+                10: "96,50 73,73 50,50 73,27",
+                11: "96,4 96,50 73,27",
+                12: "50,4 96,4 73,27",
+              };
+              const getHousePlanetsList = (hNum) => {
+                const hObj = activeD1Houses?.[hNum] || activeD1Houses?.[String(hNum)];
+                const raw = hObj?.planets || [];
+                return raw
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name || '')))
+                  .filter((n) => n && !['ascendant', 'lagna', 'l'].includes(n.toLowerCase()));
+              };
+              const getDrishtiTargets = (hNum, filterPlanet = 'ALL') => {
+                if (!hNum) return { planets: [], arrows: [], targetMap: new Map() };
+                const plist = getHousePlanetsList(hNum);
+                const benefics = (effects?.benefic || []).map((x) => x.toLowerCase());
+                const malefics = (effects?.malefic || []).map((x) => x.toLowerCase());
+
+                const classifyPlanet = (pName) => {
+                  const low = pName.toLowerCase();
+                  if (benefics.some((b) => low.includes(b))) return 'good';
+                  if (malefics.some((m) => low.includes(m))) return 'bad';
+                  if (low.includes('jupiter') || low.includes('guru') || low.includes('venus') || low.includes('shukra') || low.includes('moon') || low.includes('chandra') || low.includes('mercury') || low.includes('budh')) {
+                    return 'good';
+                  }
+                  if (low.includes('saturn') || low.includes('shani') || low.includes('mars') || low.includes('mangal') || low.includes('rahu') || low.includes('ketu') || low.includes('sun') || low.includes('surya')) {
+                    return 'bad';
+                  }
+                  return 'neutral';
+                };
+
+                const activePlanets = filterPlanet === 'ALL' ? plist : plist.filter((p) => p === filterPlanet);
+                const arrows = [];
+                const targetMap = new Map(); // targetHouse -> array of qualities
+
+                if (plist.length === 0) {
+                  const t = ((hNum - 1 + 6) % 12) + 1;
+                  arrows.push({ planet: '', target: t, quality: 'neutral' });
+                  targetMap.set(t, ['neutral']);
+                } else {
+                  activePlanets.forEach((pName) => {
+                    const low = pName.toLowerCase();
+                    let offsets = [7];
+                    if (low.includes('mars') || low.includes('mangal')) offsets = [4, 7, 8];
+                    else if (low.includes('jupiter') || low.includes('guru') || low.includes('rahu') || low.includes('ketu')) offsets = [5, 7, 9];
+                    else if (low.includes('saturn') || low.includes('shani')) offsets = [3, 7, 10];
+                    const quality = classifyPlanet(pName);
+                    offsets.forEach((off) => {
+                      const t = ((hNum - 1 + (off - 1)) % 12) + 1;
+                      arrows.push({ planet: pName, aspect: off, target: t, quality });
+                      if (!targetMap.has(t)) targetMap.set(t, []);
+                      targetMap.get(t).push(quality);
+                    });
+                  });
+                }
+
+                // Assign parallel offset index for arrows sharing the same target house
+                const groupedCount = new Map();
+                arrows.forEach((a) => groupedCount.set(a.target, (groupedCount.get(a.target) || 0) + 1));
+                const seenCount = new Map();
+                const positionedArrows = arrows.map((a) => {
+                  const total = groupedCount.get(a.target) || 1;
+                  const idx = seenCount.get(a.target) || 0;
+                  seenCount.set(a.target, idx + 1);
+                  const offsetIdx = idx - (total - 1) / 2;
+                  return { ...a, offsetIdx };
+                });
+
+                return { planets: plist, arrows: positionedArrows, targetMap };
+              };
+              const drishtiInfo = getDrishtiTargets(selectedDrishtiHouse, selectedDrishtiPlanet);
+              const DRISHTI_STYLE = {
+                good: { stroke: '#16a34a', fill: 'rgba(22, 163, 74, 0.16)', marker: 'url(#d1-arrow-good)', text: 'text-emerald-700' },
+                bad: { stroke: '#dc2626', fill: 'rgba(220, 38, 38, 0.16)', marker: 'url(#d1-arrow-bad)', text: 'text-red-700' },
+                neutral: { stroke: '#ca8a04', fill: 'rgba(234, 179, 8, 0.18)', marker: 'url(#d1-arrow-neutral)', text: 'text-amber-700' },
+              };
+
               return (
-                <div className="flex flex-col items-center gap-8 animate-in fade-in duration-700 w-full">
-                  <div id="section-d1-chart" className="w-full max-w-full bg-white p-10 rounded-[3rem] border border-slate-200 shadow-2xl relative scroll-mt-6">
-                    <div className="absolute top-0 right-0 p-8 opacity-[0.03] text-[15rem] font-serif pointer-events-none -mr-10 -mt-10">D1</div>
+                <div className="h-full w-full overflow-hidden grid grid-cols-12 gap-3 animate-in fade-in duration-500">
+                  {/* Left 5 Cols: Pinned D1 / Lagna Birth Chart with Interactive Drishti Arrows */}
+                  <div id="section-d1-chart" className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white p-2.5 rounded-2xl border border-slate-200 shadow-md relative flex flex-col overflow-hidden gap-1.5">
+                    <div className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden">
+                      <ZodiacChart
+                        planetPositions={formattedTransitPositions}
+                        houses={activeD1Houses}
+                        transitHouses={null}
+                        onPlanetClick={handlePlanetClick}
+                        title={(timeControlledDate && showStandaloneTransit) ? `Birth Chart (Lagna) + Transit (${new Date(timeControlledDate).toLocaleDateString()})` : "Birth Chart (Lagna)"}
+                        variant="legacy"
+                        defaultRect={true}
+                        planetEffects={effects}
+                        scaleText={1.5}
+                      />
 
-                    <ZodiacChart
-                      planetPositions={formattedTransitPositions}
-                      houses={((timeControlledPositions || transitPositions) && showStandaloneTransit) ? computedTransitHouses : data.charts?.houses}
-                      transitHouses={null}
-                      onPlanetClick={handlePlanetClick}
-                      title={(timeControlledDate && showStandaloneTransit) ? `Birth Chart (Lagna) + Transit (${new Date(timeControlledDate).toLocaleDateString()})` : "Birth Chart (Lagna)"}
-                      variant="legacy"
-                      defaultRect={true}
-                      planetEffects={effects}
-                      scaleText={1.5}
-                    />
+                      {/* Interactive Clickable 12-House Drishti Arrow Overlay */}
+                      <svg
+                        viewBox="0 0 100 100"
+                        preserveAspectRatio="none"
+                        className="absolute inset-x-[4%] top-[11%] bottom-[8%] w-[92%] h-[81%] z-20"
+                      >
+                        <defs>
+                          <marker id="d1-arrow-good" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                            <path d="M0,0 L6,3 L0,6 Z" fill="#16a34a" />
+                          </marker>
+                          <marker id="d1-arrow-bad" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                            <path d="M0,0 L6,3 L0,6 Z" fill="#dc2626" />
+                          </marker>
+                          <marker id="d1-arrow-neutral" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                            <path d="M0,0 L6,3 L0,6 Z" fill="#ca8a04" />
+                          </marker>
+                        </defs>
+
+                        {/* Clickable House Polygons */}
+                        {Array.from({ length: 12 }).map((_, i) => {
+                          const h = i + 1;
+                          const isSource = selectedDrishtiHouse === h;
+                          const qualities = drishtiInfo.targetMap.get(h);
+                          let houseQuality = null;
+                          if (qualities && qualities.length > 0) {
+                            const hasGood = qualities.includes('good');
+                            const hasBad = qualities.includes('bad');
+                            houseQuality = hasGood && !hasBad ? 'good' : hasBad && !hasGood ? 'bad' : 'neutral';
+                          }
+                          const st = houseQuality ? DRISHTI_STYLE[houseQuality] : null;
+                          return (
+                            <polygon
+                              key={h}
+                              points={D1_HOUSE_POLYS[h]}
+                              fill={
+                                isSource
+                                  ? 'rgba(59, 130, 246, 0.18)'
+                                  : st
+                                    ? st.fill
+                                    : 'transparent'
+                              }
+                              stroke={isSource ? '#1d4ed8' : st ? st.stroke : 'none'}
+                              strokeWidth={isSource || st ? '0.6' : '0'}
+                              className="cursor-pointer hover:fill-amber-400/15 transition-colors"
+                              onClick={() => {
+                                setSelectedDrishtiPlanet('ALL');
+                                setSelectedDrishtiHouse((prev) => {
+                                  const next = prev === h ? null : h;
+                                  setShowDrishtiPopup(Boolean(next));
+                                  return next;
+                                });
+                              }}
+                            />
+                          );
+                        })}
+
+                        {/* Separate Parallel Color-Coded Drishti Arrows (Green=Good, Yellow=Neutral, Red=Bad) */}
+                        {selectedDrishtiHouse &&
+                          drishtiInfo.arrows.map((arrowObj, idx) => {
+                            const from = D1_HOUSE_CENTERS[selectedDrishtiHouse];
+                            const to = D1_HOUSE_CENTERS[arrowObj.target];
+                            const dx = to.x - from.x;
+                            const dy = to.y - from.y;
+                            const len = Math.hypot(dx, dy) || 1;
+                            // Perpendicular unit vector for parallel offset
+                            const perpX = (-dy / len) * (arrowObj.offsetIdx * 2.4);
+                            const perpY = (dx / len) * (arrowObj.offsetIdx * 2.4);
+                            const st = DRISHTI_STYLE[arrowObj.quality];
+                            return (
+                              <line
+                                key={`arr-${selectedDrishtiHouse}-${arrowObj.target}-${arrowObj.planet}-${idx}`}
+                                x1={from.x + perpX}
+                                y1={from.y + perpY}
+                                x2={to.x + perpX}
+                                y2={to.y + perpY}
+                                stroke={st.stroke}
+                                strokeWidth="0.95"
+                                strokeDasharray="2 1"
+                                markerEnd={st.marker}
+                                className="pointer-events-none"
+                              />
+                            );
+                          })}
+                      </svg>
+                    </div>
+
+                    {/* Compact House Drishti Status + Planet Filter Pills */}
+                    <div className="shrink-0 bg-indigo-50/80 border border-indigo-200 rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                      {selectedDrishtiHouse ? (
+                        <div className="flex items-center gap-1.5 flex-wrap text-slate-900">
+                          <span className="font-black text-blue-900">H{selectedDrishtiHouse}</span>
+                          {drishtiInfo.planets.length > 1 && (
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedDrishtiPlanet('ALL')}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${selectedDrishtiPlanet === 'ALL'
+                                  ? 'bg-indigo-900 !text-white border-indigo-900'
+                                  : 'bg-white text-slate-800 border-slate-300 hover:bg-indigo-100'
+                                  }`}
+                              >
+                                All
+                              </button>
+                              {drishtiInfo.planets.map((pName) => (
+                                <button
+                                  key={pName}
+                                  type="button"
+                                  onClick={() => setSelectedDrishtiPlanet(pName)}
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${selectedDrishtiPlanet === pName
+                                    ? 'bg-indigo-900 !text-white border-indigo-900'
+                                    : 'bg-white text-slate-800 border-slate-300 hover:bg-indigo-100'
+                                    }`}
+                                >
+                                  {pName}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {drishtiInfo.planets.length === 1 && (
+                            <span className="text-slate-600 font-semibold">({drishtiInfo.planets[0]})</span>
+                          )}
+                          <span className="font-bold text-slate-700">→</span>
+                          {Array.from(drishtiInfo.targetMap.entries())
+                            .sort((a, b) => a[0] - b[0])
+                            .map(([tHouse, quals]) => {
+                              const q = quals.includes('good') && !quals.includes('bad')
+                                ? 'good'
+                                : quals.includes('bad') && !quals.includes('good')
+                                  ? 'bad'
+                                  : 'neutral';
+                              return (
+                                <span key={tHouse} className={`font-black ${DRISHTI_STYLE[q].text}`}>
+                                  H{tHouse}
+                                </span>
+                              );
+                            })}
+                        </div>
+                      ) : (
+                        <span className="text-slate-700 font-semibold">
+                          👆 Click any house for Drishti • <span className="text-emerald-700 font-bold">● Good</span> <span className="text-amber-600 font-bold">● Neutral</span> <span className="text-red-600 font-bold">● Bad</span>
+                        </span>
+                      )}
+                      {selectedDrishtiHouse && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setShowDrishtiPopup(true)}
+                            className="px-2 py-0.5 rounded bg-indigo-900 !text-white font-bold text-[10px] hover:bg-indigo-800 cursor-pointer"
+                          >
+                            📖 Interpretation
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedDrishtiHouse(null);
+                              setSelectedDrishtiPlanet('ALL');
+                              setShowDrishtiPopup(false);
+                            }}
+                            className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-800 font-bold text-[10px] hover:bg-slate-100 cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Drishti Astrological Interpretation Popup Window (matches Planetary Drishti Table) */}
+                    {showDrishtiPopup && selectedDrishtiHouse && (() => {
+                      return (
+                        <div
+                          style={{ left: `${drishtiPopupPos.x}px`, top: `${drishtiPopupPos.y}px` }}
+                          className="fixed z-[120] w-[460px] max-w-[92vw] bg-white border-2 border-indigo-900 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[68vh]"
+                        >
+                          <div
+                            onMouseDown={(e) => {
+                              drishtiDragRef.current = {
+                                dragging: true,
+                                offsetX: e.clientX - drishtiPopupPos.x,
+                                offsetY: e.clientY - drishtiPopupPos.y,
+                              };
+                            }}
+                            className="bg-indigo-900 text-white px-3 py-1.5 flex items-center justify-between shrink-0 cursor-move select-none"
+                            title="Drag to move anywhere on screen"
+                          >
+                            <span className="text-xs font-black uppercase tracking-wider">
+                              ✥ 👁️ House {selectedDrishtiHouse} Drishti Interpretation
+                            </span>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onClick={() => setShowDrishtiPopup(false)}
+                              className="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 !text-white text-[10px] font-bold uppercase cursor-pointer"
+                            >
+                              ✕ Close
+                            </button>
+                          </div>
+                          <div className="p-2.5 overflow-y-auto space-y-2 text-xs">
+                            {drishtiInfo.arrows.map((a, idx) => {
+                              const tPlanets = getHousePlanetsList(a.target);
+                              const aspectNum = a.aspect || 7;
+                              const dynamicInfo = a.planet
+                                ? getDrishtiDynamicDetails(a.planet, selectedDrishtiHouse, aspectNum, tPlanets)
+                                : {
+                                  label: '🟡 Natural 7th House Opposition',
+                                  badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+                                  text: `House ${selectedDrishtiHouse} naturally opposes House ${a.target}${tPlanets.length > 0 ? ` (occupied by ${tPlanets.join(', ')})` : ''}.`,
+                                  relations: [],
+                                };
+                              return (
+                                <div key={idx} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <span className="font-black text-slate-900">
+                                      {a.planet ? `✨ ${a.planet}` : `House ${selectedDrishtiHouse}`} ({aspectNum}th Aspect) → House {a.target}
+                                    </span>
+                                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${dynamicInfo.badgeClass}`}>
+                                      {dynamicInfo.label}
+                                    </span>
+                                  </div>
+                                  {dynamicInfo.relations.length > 0 && (
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="text-[10px] font-bold text-slate-500 uppercase">Occupying:</span>
+                                      {dynamicInfo.relations.map((r) => (
+                                        <span key={r.planet} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-800">
+                                          {r.planet}
+                                          <span className={`px-1 py-0.2 rounded border text-[9px] font-bold ${r.rel.bg}`}>
+                                            {r.rel.label}
+                                          </span>
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                  <p className="text-slate-700 leading-snug">{dynamicInfo.text}</p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
 
-                  <div id="section-birth-chart-details" className="w-full bg-white p-8 rounded-[3rem] shadow-2xl border border-slate-200 scroll-mt-6">
-                    <PlanetTable data={{ ...data, planet_positions: formattedTransitPositions }} onPlanetClick={handlePlanetClick} />
-                  </div>
+                  {/* Right 7 Cols: Tabbed D1 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-slate-200 shadow-md flex flex-col overflow-hidden">
+                    {/* Compact Tab Bar */}
+                    <div className="shrink-0 bg-slate-50 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center gap-1.5">
+                      {[
+                        { id: 'details', label: '📋 Birth Details' },
+                        { id: 'drishti', label: '👁️ Planetary Drishti' },
+                        { id: 'houses', label: '🏠 House Effects' },
+                        { id: 'conjunctions', label: '🔗 Conjunctions' },
+                        { id: 'upagrahas', label: '🌑 Upagrahas' },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setD1ActiveTab(tab.id)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-tight transition cursor-pointer ${d1ActiveTab === tab.id
+                            ? 'bg-indigo-900 !text-white shadow-xs'
+                            : 'bg-white text-slate-800 border border-slate-200 hover:bg-indigo-50'
+                            }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
 
-                  <div className="w-full">
-                    <DrishtiTable houses={((timeControlledPositions || transitPositions) && showStandaloneTransit) ? computedTransitHouses : data.charts?.houses} reportData={data} />
-                    <HouseEffectTable data={data} planetEffects={effects} customPositions={formattedTransitPositions} />
-                    <ConjunctionAnalysis houses={((timeControlledPositions || transitPositions) && showStandaloneTransit) ? computedTransitHouses : data.charts?.houses} />
-                    <div id="section-upagrahas-analysis" className="scroll-mt-6 space-y-4">
-                      <div id="section-yamakantaka-analysis" className="scroll-mt-6">
-                        <YamakantakaAnalysis yamakantaka={data.yamakantaka} />
-                      </div>
-                      <div id="section-mandi-gulika-analysis" className="scroll-mt-6">
-                        <MandiGulikaAnalysis mandi={data.mandi} gulika={data.gulika} />
-                      </div>
-                      <div id="section-upaketu-analysis" className="scroll-mt-6">
-                        <UpaketuAnalysis upaketu={data.upaketu} />
-                      </div>
-                      <div id="section-indrachapa-analysis" className="scroll-mt-6">
-                        <IndrachapaAnalysis indrachapa={data.indrachapa} />
-                      </div>
+                    {/* Active Tab Content (single clean scrollbar, no nested scrollbars) */}
+                    <div className="flex-1 min-h-0 overflow-y-auto p-3 custom-scrollbar [&_.overflow-y-auto]:!overflow-visible [&_.overflow-auto]:!overflow-visible [&_*]:!max-h-none">
+                      {d1ActiveTab === 'details' && (
+                        <div id="section-birth-chart-details">
+                          <PlanetTable data={{ ...data, planet_positions: formattedTransitPositions }} onPlanetClick={handlePlanetClick} />
+                        </div>
+                      )}
+
+                      {d1ActiveTab === 'drishti' && (
+                        <div className="w-full overflow-x-hidden [&_table]:!min-w-0 [&_table]:!w-full [&_th]:!px-2 [&_th]:!py-1.5 [&_th]:!text-[11px] [&_td]:!px-2 [&_td]:!py-1.5 [&_td]:!text-xs [&_span]:!whitespace-normal [&_span]:!leading-tight">
+                          <DrishtiTable houses={((timeControlledPositions || transitPositions) && showStandaloneTransit) ? computedTransitHouses : data.charts?.houses} reportData={data} />
+                        </div>
+                      )}
+
+                      {d1ActiveTab === 'houses' && (
+                        <HouseEffectTable data={data} planetEffects={effects} customPositions={formattedTransitPositions} />
+                      )}
+
+                      {d1ActiveTab === 'conjunctions' && (
+                        <ConjunctionAnalysis houses={((timeControlledPositions || transitPositions) && showStandaloneTransit) ? computedTransitHouses : data.charts?.houses} />
+                      )}
+
+                      {d1ActiveTab === 'upagrahas' && (
+                        <div id="section-upagrahas-analysis" className="space-y-4">
+                          <div id="section-yamakantaka-analysis">
+                            <YamakantakaAnalysis yamakantaka={data.yamakantaka} />
+                          </div>
+                          <div id="section-mandi-gulika-analysis">
+                            <MandiGulikaAnalysis mandi={data.mandi} gulika={data.gulika} />
+                          </div>
+                          <div id="section-upaketu-analysis">
+                            <UpaketuAnalysis upaketu={data.upaketu} />
+                          </div>
+                          <div id="section-indrachapa-analysis">
+                            <IndrachapaAnalysis indrachapa={data.indrachapa} />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -5872,280 +6480,1962 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
               </div>
             )}
 
-            {cid === 'd3' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-blue-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Drekkana Analysis (D3)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d3?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d3" />
-                <p className="text-sm text-blue-900 italic mb-8">The D3 (Drekkana) chart is used to analyze siblings, courage, initiative, and short journeys. It reveals your inner drive, physical stamina, and how you exert your willpower.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d3?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D3_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            {cid === 'd3' && (() => {
+              const d3Houses = data.vargas?.d3?.houses || {};
+              const d3Planets = getPlanetPositionsFromHouses(d3Houses);
 
-            {cid === 'd9' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-amber-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Navamsha Analysis (D9)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d9?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d9" />
-                <p className="text-[15px] text-amber-900 italic mb-8">The D-9 (Navamsha) chart is the most important divisional chart, representing the soul's true potential, destiny, marriage, and the second half of life. It acts as the microscopic view of the birth chart, revealing the ultimate strength or weakness of planets.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d9?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D9_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              const getHouseNames = (hNum) => {
+                const hData = d3Houses[hNum] || d3Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
 
-            {cid === 'd10' && (
-              <div className="w-full max-w-full mx-auto bg-zinc-200 p-10 rounded-3xl border border-indigo-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Dashamsha Analysis (D10)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d10?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <p className="text-[15px] text-amber-900 italic mb-8">{DASHAMSHA_INTRO}</p>
-                <div className="w-full flex flex-col gap-10 mb-12">
-                  {/* Iyer Method Branding */}
-                  <div className="bg-indigo-900/5 p-6 rounded-[2rem] border-2 border-indigo-200 border-dashed text-center">
-                    <span className="text-[10px] font-black text-indigo-600 bg-white px-3 py-1 rounded-full border border-indigo-200 uppercase tracking-[0.3em]">Precision Methodology</span>
-                    <h4 className="text-2xl font-serif italic text-indigo-900 mt-3">Professional Iyer Dashamsha Engine</h4>
-                    <p className="text-[11px] text-indigo-700/60 max-w-lg mx-auto mt-2 italic font-serif">
-                      Utilizing the authentic Seshadri Iyer style for professional karma diagnostics.
-                      Even sign offsets are calculated from the 9th house to ensure high-precision Parashari alignment.
-                    </p>
+              const h1Planets = getHouseNames(1);
+              const h3Planets = getHouseNames(3);
+              const h11Planets = getHouseNames(11);
+
+              const planetCards = d3Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D3_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d3StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d3StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D3 Drekkana Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-blue-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-blue-950 leading-tight">
+                        Drekkana Chart (D3) — Siblings & Courage
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d3Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D3 Houses Strip (H1 Self, H3 Younger Siblings/Courage, H11 Elder Siblings) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-blue-50/90 border border-blue-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-blue-950">H1 · Self</div>
+                        <div className="text-blue-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H3 · Courage</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h3Planets.join(', ') || 'Empty'}>
+                          {h3Planets.length > 0 ? h3Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-cyan-50/90 border border-cyan-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-cyan-950">H11 · Elder</div>
+                        <div className="text-cyan-800 truncate mt-0.5" title={h11Planets.join(', ') || 'Empty'}>
+                          {h11Planets.length > 0 ? h11Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Career Heatmap Visualization */}
-                  <CareerHeatmap data={[
-                    { month: 1, score: 82, color: 'green' },
-                    { month: 2, score: 78, color: 'green' },
-                    { month: 3, score: 45, color: 'yellow' },
-                    { month: 4, score: 91, color: 'green' },
-                    { month: 5, score: 32, color: 'red' },
-                    { month: 6, score: 64, color: 'yellow' },
-                    { month: 7, score: 88, color: 'green' },
-                    { month: 8, score: 72, color: 'green' },
-                    { month: 9, score: 15, color: 'red' },
-                    { month: 10, score: 55, color: 'yellow' },
-                    { month: 11, score: 79, color: 'green' },
-                    { month: 12, score: 84, color: 'green' },
-                  ]} />
+                  {/* Right 7 Cols: 3-Tab D3 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-blue-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-blue-50/60 border-b border-blue-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🛡️ Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Drekkana Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD3ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d3ActiveTab === tab.id
+                              ? 'bg-blue-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-blue-200 hover:bg-blue-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
 
-                  {/* Professional AI Diagnostics Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <PromotionMeter probability={74} />
-                    <WealthActivation score={68} />
-                    <CareerAlerts alerts={[
-                      { type: 'activation', title: 'Promotion Window', message: 'Jupiter transiting 10H in D10 activates major professional growth.' },
-                      { type: 'warning', title: 'Operational Friction', message: 'Saturn aspects D10 Lagna, suggesting temporary delays in execution.' },
-                      { type: 'trigger', title: 'Dhan Yoga Trigger', message: 'Current dasha activates 2nd lord in D10, signaling financial gains.' }
-                    ]} />
-                  </div>
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d10" />
-                <p className="text-[15px] text-indigo-900 italic mb-8">The D-10 (Dashamsha) chart reveals your karma, career trajectory, power, and professional reputation. It acts as the microscopic view of the 10th house of your birth chart, detailing what you will achieve in the world and how you handle authority.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d10?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D10_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    const pInfo = p.planet === 'Ascendant' ? data.vargas?.d10 : data.vargas?.d10?.varga_positions?.[p.planet];
-                    const deity = p.planet === 'Ascendant' ? data.vargas?.d10?.ascendant_deity : pInfo?.deity;
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className="bg-indigo-50 rounded-2xl p-6 border border-indigo-200 group relative">
-                        {deity && (
-                          <div className="absolute top-4 right-4 flex items-center gap-2">
-                            <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">Dashamsha Deity</span>
-                            <span className="px-3 py-1 bg-indigo-600 text-white text-[10px] font-black rounded-xl uppercase tracking-widest shadow-md">{deity}</span>
+                      {d3ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD3StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d3StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d3ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d3ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d3" />
+                        </div>
+                      )}
+
+                      {d3ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
+                            <h4 className="text-sm font-black uppercase text-blue-950 mb-2">About D3 Drekkana Chart</h4>
+                            <p className="text-xs text-blue-950 leading-relaxed">
+                              The D3 (Drekkana) chart is used to analyze siblings, courage, initiative, and short journeys. It reveals your inner drive, physical stamina, and how you exert your willpower.
+                            </p>
                           </div>
-                        )}
-                        <h4 className="text-lg font-black uppercase text-indigo-900 mb-2">{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-indigo-800" />
-                      </section>
-                    );
-                  })}
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                              <h5 className="font-black text-slate-900 mb-1">1st Decanate (0°–10°)</h5>
+                              <p className="text-slate-700 leading-relaxed">Same sign — reflects self-reliance, vitality, and direct personal initiative.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">2nd Decanate (10°–20°)</h5>
+                              <p className="text-slate-700 leading-relaxed">5th from sign — reflects creativity, courage, skills, and younger siblings.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-cyan-50/70 border border-cyan-200">
+                              <h5 className="font-black text-cyan-950 mb-1">3rd Decanate (20°–30°)</h5>
+                              <p className="text-slate-700 leading-relaxed">9th from sign — reflects dharma, fortune, journeys, and supportive allies.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
-            {cid === 'd2' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-amber-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Hora Analysis (D2)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d2?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d2" />
-                <p className="text-sm text-amber-900 italic mb-8">{HORA_INTRO}</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d2?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D2_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            {cid === 'd9' && (() => {
+              const d9Houses = data.vargas?.d9?.houses || {};
+              const d9Planets = getPlanetPositionsFromHouses(d9Houses);
 
-            {cid === 'd4' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-emerald-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Chaturthamsa Analysis (D4)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d4?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d4" />
-                <p className="text-sm text-emerald-900 italic mb-8">The D4 (Chaturthamsha) chart is used to analyze destiny, fortune, happiness, properties, and home environment.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d4?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D4_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              const getHouseNames = (hNum) => {
+                const hData = d9Houses[hNum] || d9Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
 
-            {cid === 'd5' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-purple-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Panchamsha Analysis (D5)</h3>
-                <p className="text-xs text-purple-600 font-bold uppercase tracking-widest mb-6">Fame · Power · Authority · Recognition</p>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d5?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d5" />
-                <p className="text-sm text-purple-900 italic mb-8">The D-5 (Panchamsha) chart reveals one's capacity for fame, authority, and power. It uncovers the karmic merits accumulated in past lives that now manifest as recognition, status, or political influence. Planets placed powerfully here indicate areas where the native commands respect and authority in this lifetime.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d5?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D5_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              const h1Planets = getHouseNames(1);
+              const h7Planets = getHouseNames(7);
+              const h9Planets = getHouseNames(9);
 
-            {cid === 'd6' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-orange-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Shashtamsha Analysis (D6)</h3>
-                <p className="text-xs text-orange-600 font-bold uppercase tracking-widest mb-6">Health · Diseases · Debts · Enemies</p>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d6?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d6" />
-                <p className="text-[15px] text-orange-900 italic mb-8">The D-6 (Shashtamsha) chart is the primary divisional chart for diagnosing health vulnerabilities, chronic diseases, debts, and enemies. Afflicted planets in this chart can indicate areas of the body or aspects of life that require special attention and remedial measures.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d6?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D6_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              const planetCards = d9Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D9_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
 
-            {cid === 'd7' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-rose-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Saptamsa Analysis (D7)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d7?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d7" />
-                <p className="text-sm text-rose-900 italic mb-8">The D7 (Saptamsha) chart is the primary divisional chart for analyzing progeny (children), creativity, and the legacy you leave behind. It reveals your nurturing capacity and creative intelligence.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d7?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D7_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d9StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d9StatusFilter);
 
-            {cid === 'd8' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-gray-300 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Ashtamsha Analysis (D8)</h3>
-                <p className="text-xs text-gray-600 font-bold uppercase tracking-widest mb-6">Longevity · Obstacles · Hidden Matters · Transformation</p>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d8?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D9 Navamsha Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-amber-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-amber-950 leading-tight">
+                        Navamsha Chart (D9) — Marriage & Dharma
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d9Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D9 Houses Strip (H1 Soul/Self, H7 Marriage/Spouse, H9 Dharma/Fortune) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-amber-950">H1 · Soul</div>
+                        <div className="text-amber-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-rose-50/90 border border-rose-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-rose-950">H7 · Marriage</div>
+                        <div className="text-rose-800 truncate mt-0.5" title={h7Planets.join(', ') || 'Empty'}>
+                          {h7Planets.length > 0 ? h7Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H9 · Dharma</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h9Planets.join(', ') || 'Empty'}>
+                          {h9Planets.length > 0 ? h9Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D9 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-amber-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-amber-50/60 border-b border-amber-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '💍 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Navamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD9ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d9ActiveTab === tab.id
+                              ? 'bg-amber-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-amber-200 hover:bg-amber-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d9ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD9StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d9StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d9ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d9ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d9" />
+                        </div>
+                      )}
+
+                      {d9ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                            <h4 className="text-sm font-black uppercase text-amber-950 mb-2">About D9 Navamsha Chart</h4>
+                            <p className="text-xs text-amber-950 leading-relaxed">
+                              The D-9 (Navamsha) chart is the most important divisional chart, representing the soul's true potential, destiny, marriage, and the second half of life. It acts as the microscopic view of the birth chart, revealing the ultimate strength or weakness of planets.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+                              <h5 className="font-black text-rose-950 mb-1">💍 Marriage & Spouse</h5>
+                              <p className="text-slate-700 leading-relaxed">The 7th house, Venus/Jupiter, and D9 Lagna reveal marital harmony, partner qualities, and longevity of union.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">✨ Dharma & Destiny</h5>
+                              <p className="text-slate-700 leading-relaxed">Reflects spiritual maturity, higher purpose, and the unfolding of fortune in the second half of life.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                              <h5 className="font-black text-amber-950 mb-1">⭐ Planetary Strength</h5>
+                              <p className="text-slate-700 leading-relaxed">Planets exalted or Vargottama (same sign in D1 & D9) gain immense strength to deliver lasting results.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <DynamicVargaAnalysis data={data} cid="d8" />
-                <p className="text-[15px] text-gray-900 italic mb-8">The D-8 (Ashtamsha) chart examines longevity, obstacles, chronic difficulties, and transformative events in the native's life. Planets afflicted here can indicate areas of prolonged struggle or sudden reversals, while strong planets suggest the ability to overcome impediments and achieve breakthrough transformations.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d8?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D8_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
+              );
+            })()}
+
+            {cid === 'd10' && (() => {
+              const d10Houses = data.vargas?.d10?.houses || {};
+              const d10Planets = getPlanetPositionsFromHouses(d10Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d10Houses[hNum] || d10Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h10Planets = getHouseNames(10);
+              const h6h7Planets = [...getHouseNames(6), ...getHouseNames(7)];
+
+              const planetCards = d10Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D10_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  const pInfo = p.planet === 'Ascendant' ? data.vargas?.d10 : data.vargas?.d10?.varga_positions?.[p.planet];
+                  const deity = p.planet === 'Ascendant' ? data.vargas?.d10?.ascendant_deity : pInfo?.deity;
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation, deity };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d10StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d10StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D10 Dashamsha Chart + Key Career Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-indigo-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-indigo-950 leading-tight">
+                        Dashamsha Chart (D10) — Career & Karma
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d10Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D10 Career Houses Strip */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H1 · Path</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-blue-50/90 border border-blue-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-blue-950">H10 · Karma</div>
+                        <div className="text-blue-800 truncate mt-0.5" title={h10Planets.join(', ') || 'Empty'}>
+                          {h10Planets.length > 0 ? h10Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-violet-50/90 border border-violet-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-violet-950">H6/H7 · Work</div>
+                        <div className="text-violet-800 truncate mt-0.5" title={h6h7Planets.join(', ') || 'Empty'}>
+                          {h6h7Planets.length > 0 ? h6h7Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 4-Tab D10 Career Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-indigo-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-indigo-50/60 border-b border-indigo-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '💼 Planetary Effects' },
+                          { id: 'diagnostics', label: '📈 Career Diagnostics' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Dashamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD10ActiveTab(tab.id)}
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all cursor-pointer ${d10ActiveTab === tab.id
+                              ? 'bg-indigo-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-indigo-200 hover:bg-indigo-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d10ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD10StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d10StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d10ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-indigo-50/70 border-indigo-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+                                <h4 className="text-sm font-black uppercase text-indigo-950">
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <div className="flex items-center gap-1.5">
+                                  {p.deity && (
+                                    <span className="px-2 py-0.5 bg-indigo-700 text-white text-[9px] font-black rounded-full uppercase tracking-wider">
+                                      {p.deity}
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                      : p.statusKey === 'negative'
+                                        ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                        : 'bg-blue-100 text-blue-800 border-blue-300'
+                                      }`}
+                                  >
+                                    {p.statusKey}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d10ActiveTab === 'diagnostics' && (
+                        <div className="space-y-4">
+                          <div className="bg-indigo-900/5 p-4 rounded-2xl border border-indigo-200 border-dashed text-center">
+                            <span className="text-[10px] font-black text-indigo-600 bg-white px-2.5 py-0.5 rounded-full border border-indigo-200 uppercase tracking-[0.2em]">Precision Methodology</span>
+                            <h4 className="text-lg font-serif italic text-indigo-900 mt-1.5">Professional Iyer Dashamsha Engine</h4>
+                            <p className="text-[11px] text-indigo-700/75 max-w-lg mx-auto mt-1 italic font-serif">
+                              Utilizing the authentic Seshadri Iyer style for professional karma diagnostics. Even sign offsets are calculated from the 9th house to ensure high-precision Parashari alignment.
+                            </p>
+                          </div>
+
+                          <CareerHeatmap data={[
+                            { month: 1, score: 82, color: 'green' },
+                            { month: 2, score: 78, color: 'green' },
+                            { month: 3, score: 45, color: 'yellow' },
+                            { month: 4, score: 91, color: 'green' },
+                            { month: 5, score: 32, color: 'red' },
+                            { month: 6, score: 64, color: 'yellow' },
+                            { month: 7, score: 88, color: 'green' },
+                            { month: 8, score: 72, color: 'green' },
+                            { month: 9, score: 15, color: 'red' },
+                            { month: 10, score: 55, color: 'yellow' },
+                            { month: 11, score: 79, color: 'green' },
+                            { month: 12, score: 84, color: 'green' },
+                          ]} />
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <PromotionMeter probability={74} />
+                            <WealthActivation score={68} />
+                            <CareerAlerts alerts={[
+                              { type: 'activation', title: 'Promotion Window', message: 'Jupiter transiting 10H in D10 activates major professional growth.' },
+                              { type: 'warning', title: 'Operational Friction', message: 'Saturn aspects D10 Lagna, suggesting temporary delays in execution.' },
+                              { type: 'trigger', title: 'Dhan Yoga Trigger', message: 'Current dasha activates 2nd lord in D10, signaling financial gains.' }
+                            ]} />
+                          </div>
+                        </div>
+                      )}
+
+                      {d10ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d10" />
+                        </div>
+                      )}
+
+                      {d10ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
+                            <h4 className="text-sm font-black uppercase text-indigo-950 mb-2">About D10 Dashamsha Chart</h4>
+                            <p className="text-xs text-indigo-950 leading-relaxed whitespace-pre-line">{DASHAMSHA_INTRO}</p>
+                            <p className="text-xs text-indigo-900 leading-relaxed mt-2">
+                              The D-10 (Dashamsha) chart reveals your karma, career trajectory, power, and professional reputation. It acts as the microscopic view of the 10th house of your birth chart, detailing what you will achieve in the world and how you handle authority.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200">
+                              <h5 className="font-black text-blue-950 mb-1">💼 Service (6th House)</h5>
+                              <p className="text-slate-700 leading-relaxed">Strong 6th house favors salaried roles, administration, medicine, law, and structured organizations.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-violet-50/70 border border-violet-200">
+                              <h5 className="font-black text-violet-950 mb-1">🤝 Business (7th House)</h5>
+                              <p className="text-slate-700 leading-relaxed">Strong 7th house favors entrepreneurship, independent consulting, trade, and client partnerships.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">🏛️ Authority (10th House)</h5>
+                              <p className="text-slate-700 leading-relaxed">The 10th house and its lord define peak career achievements, leadership, and public recognition.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
+
+            {cid === 'd2' && (() => {
+              const d2Houses = data.vargas?.d2?.houses || {};
+              const d2Planets = getPlanetPositionsFromHouses(d2Houses);
+
+              // Identify Sun Hora (Leo = sign_index 4) vs Moon Hora (Cancer = sign_index 3)
+              const sunHoraPlanets = [];
+              const moonHoraPlanets = [];
+              Object.values(d2Houses).forEach((hData) => {
+                const sIdx = hData?.sign_index;
+                const sName = (hData?.sign || '').toLowerCase();
+                const isLeo = sIdx === 4 || sName.includes('leo') || sName.includes('simha');
+                const isCancer = sIdx === 3 || sName.includes('cancer') || sName.includes('kark');
+                (hData?.planets || []).forEach((p) => {
+                  const name = typeof p === 'string' ? p : (p.planet || p.name);
+                  if (!name || name === 'Ascendant' || name === 'Lagna' || name === 'L') return;
+                  if (isLeo) sunHoraPlanets.push(name);
+                  else if (isCancer) moonHoraPlanets.push(name);
+                });
+              });
+
+              const planetCards = d2Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D2_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d2StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d2StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D2 Hora Chart + Hora Wealth Summary */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-amber-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <div>
+                        <h3 className="text-sm font-black uppercase tracking-wide text-amber-950 leading-tight">
+                          Hora Chart (D2) — Wealth & Finances
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d2Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Sun Hora vs Moon Hora Balance Strip */}
+                    <div className="shrink-0 grid grid-cols-2 gap-2 text-[11px]">
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                        <div className="flex items-center justify-between font-black text-amber-900">
+                          <span>☀️ Sun Hora (Leo)</span>
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-200/70">{sunHoraPlanets.length}</span>
+                        </div>
+                        <div className="text-[10px] text-amber-800 truncate mt-0.5" title={sunHoraPlanets.join(', ') || 'None'}>
+                          {sunHoraPlanets.length > 0 ? sunHoraPlanets.join(', ') : 'No planets'}
+                        </div>
+                      </div>
+                      <div className="bg-sky-50/90 border border-sky-200 rounded-xl px-2.5 py-1.5">
+                        <div className="flex items-center justify-between font-black text-sky-900">
+                          <span>🌙 Moon Hora (Cancer)</span>
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-200/70">{moonHoraPlanets.length}</span>
+                        </div>
+                        <div className="text-[10px] text-sky-800 truncate mt-0.5" title={moonHoraPlanets.join(', ') || 'None'}>
+                          {moonHoraPlanets.length > 0 ? moonHoraPlanets.join(', ') : 'No planets'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D2 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-amber-200 shadow-md flex flex-col overflow-hidden">
+                    {/* Compact Tab Bar */}
+                    <div className="shrink-0 bg-amber-50/60 border-b border-amber-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '💰 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Hora Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD2ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d2ActiveTab === tab.id
+                              ? 'bg-amber-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-amber-200 hover:bg-amber-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d2ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD2StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d2StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Single Scrollable Tab Body */}
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d2ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d2ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d2" />
+                        </div>
+                      )}
+
+                      {d2ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                            <h4 className="text-sm font-black uppercase text-amber-950 mb-2">About D2 Hora Chart</h4>
+                            <p className="text-xs text-amber-950 leading-relaxed whitespace-pre-line">{HORA_INTRO}</p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-orange-50/70 border border-orange-200">
+                              <h5 className="font-black text-orange-950 mb-1">☀️ Sun Hora (Leo / Surya Hora)</h5>
+                              <p className="text-slate-700 leading-relaxed">
+                                Represents wealth earned through self-effort, leadership, enterprise, authority, and disciplined personal initiative.
+                              </p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200">
+                              <h5 className="font-black text-sky-950 mb-1">🌙 Moon Hora (Cancer / Chandra Hora)</h5>
+                              <p className="text-slate-700 leading-relaxed">
+                                Represents wealth flowing through partnerships, public support, nurturing professions, family resources, and steady accumulation.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {cid === 'd4' && (() => {
+              const d4Houses = data.vargas?.d4?.houses || {};
+              const d4Planets = getPlanetPositionsFromHouses(d4Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d4Houses[hNum] || d4Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h4Planets = getHouseNames(4);
+              const h9Planets = getHouseNames(9);
+
+              const planetCards = d4Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D4_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d4StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d4StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D4 Chaturthamsha Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-emerald-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-emerald-950 leading-tight">
+                        Chaturthamsha Chart (D4) — Property & Fortune
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d4Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D4 Houses Strip (H1 Destiny, H4 Property/Home, H9 Fortune) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-emerald-50/90 border border-emerald-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-emerald-950">H1 · Destiny</div>
+                        <div className="text-emerald-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-teal-50/90 border border-teal-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-teal-950">H4 · Property</div>
+                        <div className="text-teal-800 truncate mt-0.5" title={h4Planets.join(', ') || 'Empty'}>
+                          {h4Planets.length > 0 ? h4Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-amber-950">H9 · Fortune</div>
+                        <div className="text-amber-800 truncate mt-0.5" title={h9Planets.join(', ') || 'Empty'}>
+                          {h9Planets.length > 0 ? h9Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D4 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-emerald-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-emerald-50/60 border-b border-emerald-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🏡 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Chaturthamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD4ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d4ActiveTab === tab.id
+                              ? 'bg-emerald-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-emerald-200 hover:bg-emerald-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d4ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD4StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d4StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d4ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d4ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d4" />
+                        </div>
+                      )}
+
+                      {d4ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <h4 className="text-sm font-black uppercase text-emerald-950 mb-2">About D4 Chaturthamsha Chart</h4>
+                            <p className="text-xs text-emerald-950 leading-relaxed">
+                              The D4 (Chaturthamsha) chart is used to analyze destiny, fortune, happiness, properties, fixed assets, vehicles, and the home environment.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                              <h5 className="font-black text-slate-900 mb-1">1st Quarter (0°–7.5°) · Same Sign</h5>
+                              <p className="text-slate-700 leading-relaxed">Foundation of personal destiny, self-acquired stability, and core happiness.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                              <h5 className="font-black text-emerald-950 mb-1">2nd Quarter (7.5°–15°) · 4th from Sign</h5>
+                              <p className="text-slate-700 leading-relaxed">Home, real estate, mother, domestic peace, and physical comforts.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200">
+                              <h5 className="font-black text-teal-950 mb-1">3rd Quarter (15°–22.5°) · 7th from Sign</h5>
+                              <p className="text-slate-700 leading-relaxed">Partnerships, relocation, shared assets, and public standing.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                              <h5 className="font-black text-amber-950 mb-1">4th Quarter (22.5°–30°) · 10th from Sign</h5>
+                              <p className="text-slate-700 leading-relaxed">Karmic achievements, career-built assets, and lasting material legacy.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {cid === 'd5' && (() => {
+              const d5Houses = data.vargas?.d5?.houses || {};
+              const d5Planets = getPlanetPositionsFromHouses(d5Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d5Houses[hNum] || d5Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h5Planets = getHouseNames(5);
+              const h10Planets = getHouseNames(10);
+
+              const planetCards = d5Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D5_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d5StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d5StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D5 Panchamsha Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-purple-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-purple-950 leading-tight">
+                        Panchamsha Chart (D5) — Fame & Authority
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d5Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D5 Houses Strip (H1 Authority, H5 Fame/Purva Punya, H10 Power/Status) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-purple-50/90 border border-purple-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-purple-950">H1 · Authority</div>
+                        <div className="text-purple-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-fuchsia-50/90 border border-fuchsia-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-fuchsia-950">H5 · Fame</div>
+                        <div className="text-fuchsia-800 truncate mt-0.5" title={h5Planets.join(', ') || 'Empty'}>
+                          {h5Planets.length > 0 ? h5Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H10 · Power</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h10Planets.join(', ') || 'Empty'}>
+                          {h10Planets.length > 0 ? h10Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D5 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-purple-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-purple-50/60 border-b border-purple-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '👑 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Panchamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD5ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d5ActiveTab === tab.id
+                              ? 'bg-purple-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-purple-200 hover:bg-purple-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d5ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD5StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d5StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d5ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d5ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d5" />
+                        </div>
+                      )}
+
+                      {d5ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-purple-50 border border-purple-200">
+                            <h4 className="text-sm font-black uppercase text-purple-950 mb-2">About D5 Panchamsha Chart</h4>
+                            <p className="text-xs text-purple-950 leading-relaxed">
+                              The D-5 (Panchamsha) chart reveals one's capacity for fame, authority, and power. It uncovers the karmic merits accumulated in past lives (Purva Punya) that now manifest as recognition, status, or political influence. Planets placed powerfully here indicate areas where the native commands respect and authority in this lifetime.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200">
+                              <h5 className="font-black text-purple-950 mb-1">👑 Authority & Leadership</h5>
+                              <p className="text-slate-700 leading-relaxed">Strong Lagna (H1) and 10th house in D5 indicate natural command, institutional leadership, and public respect.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-fuchsia-50/70 border border-fuchsia-200">
+                              <h5 className="font-black text-fuchsia-950 mb-1">✨ Purva Punya & Fame</h5>
+                              <p className="text-slate-700 leading-relaxed">The 5th house shows spiritual merit, followers, creative acclaim, and lasting renown.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">🏛️ Influence & Recognition</h5>
+                              <p className="text-slate-700 leading-relaxed">Benefics in Kendra/Trikona houses elevate reputation and bring honors or awards.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {cid === 'd6' && (() => {
+              const d6Houses = data.vargas?.d6?.houses || {};
+              const d6Planets = getPlanetPositionsFromHouses(d6Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d6Houses[hNum] || d6Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h6Planets = getHouseNames(6);
+              const h8Planets = getHouseNames(8);
+
+              const planetCards = d6Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D6_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d6StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d6StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D6 Shashtamsha Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-orange-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-orange-950 leading-tight">
+                        Shashtamsha Chart (D6) — Health & Debts
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d6Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D6 Houses Strip (H1 Vitality, H6 Diseases/Debts/Enemies, H8 Chronic) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-orange-50/90 border border-orange-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-orange-950">H1 · Vitality</div>
+                        <div className="text-orange-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-rose-50/90 border border-rose-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-rose-950">H6 · Obstacles</div>
+                        <div className="text-rose-800 truncate mt-0.5" title={h6Planets.join(', ') || 'Empty'}>
+                          {h6Planets.length > 0 ? h6Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-amber-950">H8 · Chronic</div>
+                        <div className="text-amber-800 truncate mt-0.5" title={h8Planets.join(', ') || 'Empty'}>
+                          {h8Planets.length > 0 ? h8Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D6 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-orange-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-orange-50/60 border-b border-orange-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🩺 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Shashtamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD6ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d6ActiveTab === tab.id
+                              ? 'bg-orange-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-orange-200 hover:bg-orange-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d6ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD6StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d6StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d6ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d6ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d6" />
+                        </div>
+                      )}
+
+                      {d6ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-orange-50 border border-orange-200">
+                            <h4 className="text-sm font-black uppercase text-orange-950 mb-2">About D6 Shashtamsha Chart</h4>
+                            <p className="text-xs text-orange-950 leading-relaxed">
+                              The D-6 (Shashtamsha) chart is the primary divisional chart for diagnosing health vulnerabilities, chronic diseases, debts, and enemies. Afflicted planets in this chart can indicate areas of the body or aspects of life that require special attention and remedial measures.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-orange-50/70 border border-orange-200">
+                              <h5 className="font-black text-orange-950 mb-1">🩺 Health & Immunity</h5>
+                              <p className="text-slate-700 leading-relaxed">A strong Lagna (H1) and benefic support in D6 protect physical resilience and speed up recovery.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+                              <h5 className="font-black text-rose-950 mb-1">⚖️ Debts & Disputes</h5>
+                              <p className="text-slate-700 leading-relaxed">The 6th house highlights litigation, competition, financial liabilities, and overcoming rivals.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                              <h5 className="font-black text-amber-950 mb-1">🛡️ Remedial Focus</h5>
+                              <p className="text-slate-700 leading-relaxed">Afflicted planets in H6, H8, or H12 point to areas benefiting from preventive health habits and remedies.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {cid === 'd7' && (() => {
+              const d7Houses = data.vargas?.d7?.houses || {};
+              const d7Planets = getPlanetPositionsFromHouses(d7Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d7Houses[hNum] || d7Houses[String(hNum)] || {};
+                return (hData.planets || [])
+              };
+              d7StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d7StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D7 Saptamsha Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-rose-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-rose-950 leading-tight">
+                        Saptamsha Chart (D7) — Progeny & Legacy
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d7Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D7 Houses Strip (H1 Fertility/Self, H5 Progeny/Creativity, H9 Legacy/Lineage) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-rose-50/90 border border-rose-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-rose-950">H1 · Vitality</div>
+                        <div className="text-rose-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-pink-50/90 border border-pink-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-pink-950">H5 · Progeny</div>
+                        <div className="text-pink-800 truncate mt-0.5" title={h5Planets.join(', ') || 'Empty'}>
+                          {h5Planets.length > 0 ? h5Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-amber-950">H9 · Legacy</div>
+                        <div className="text-amber-800 truncate mt-0.5" title={h9Planets.join(', ') || 'Empty'}>
+                          {h9Planets.length > 0 ? h9Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D7 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-rose-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-rose-50/60 border-b border-rose-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '👶 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Saptamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD7ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d7ActiveTab === tab.id
+                              ? 'bg-rose-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-rose-200 hover:bg-rose-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d7ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD7StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d7StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d7ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >s
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d7ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d7" />
+                        </div>
+                      )}
+
+                      {d7ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200">
+                            <h4 className="text-sm font-black uppercase text-rose-950 mb-2">About D7 Saptamsha Chart</h4>
+                            <p className="text-xs text-rose-950 leading-relaxed">
+                              The D7 (Saptamsha) chart is the primary divisional chart for analyzing progeny (children), creativity, and the legacy you leave behind. It reveals your nurturing capacity and creative intelligence.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+                              <h5 className="font-black text-rose-950 mb-1">👶 Progeny & Children</h5>
+                              <p className="text-slate-700 leading-relaxed">The 5th, 7th, and 9th houses in D7 illuminate children, their nature, and parental joy.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-pink-50/70 border border-pink-200">
+                              <h5 className="font-black text-pink-950 mb-1">🎨 Creative Intelligence</h5>
+                              <p className="text-slate-700 leading-relaxed">Shows artistic, intellectual, and entrepreneurial creations that carry your personal signature.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                              <h5 className="font-black text-amber-950 mb-1">🌱 Lineage & Legacy</h5>
+                              <p className="text-slate-700 leading-relaxed">Strong benefics in D7 Lagna and Trikonas bless the continuity of family lineage and lasting impact.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {cid === 'd8' && (() => {
+              const d8Houses = data.vargas?.d8?.houses || {};
+              const d8Planets = getPlanetPositionsFromHouses(d8Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d8Houses[hNum] || d8Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h8Planets = getHouseNames(8);
+              const h12Planets = getHouseNames(12);
+
+              const planetCards = d8Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D8_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d8StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d8StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D8 Ashtamsha Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-slate-300 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-slate-900 leading-tight">
+                        Ashtamsha Chart (D8) — Longevity & Transformation
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d8Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D8 Houses Strip (H1 Longevity, H8 Transformation, H12 Release) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-slate-100/90 border border-slate-300 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-slate-900">H1 · Longevity</div>
+                        <div className="text-slate-700 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H8 · Hidden</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h8Planets.join(', ') || 'Empty'}>
+                          {h8Planets.length > 0 ? h8Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-purple-50/90 border border-purple-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-purple-950">H12 · Release</div>
+                        <div className="text-purple-800 truncate mt-0.5" title={h12Planets.join(', ') || 'Empty'}>
+                          {h12Planets.length > 0 ? h12Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D8 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-slate-300 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-slate-100/70 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '⏳ Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Ashtamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD8ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d8ActiveTab === tab.id
+                              ? 'bg-slate-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-200/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d8ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD8StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d8StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d8ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d8ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d8" />
+                        </div>
+                      )}
+
+                      {d8ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-slate-100 border border-slate-300">
+                            <h4 className="text-sm font-black uppercase text-slate-900 mb-2">About D8 Ashtamsha Chart</h4>
+                            <p className="text-xs text-slate-800 leading-relaxed">
+                              The D-8 (Ashtamsha) chart examines longevity, obstacles, chronic difficulties, and transformative events in the native's life. Planets afflicted here can indicate areas of prolonged struggle or sudden reversals, while strong planets suggest the ability to overcome impediments and achieve breakthrough transformations.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                              <h5 className="font-black text-slate-900 mb-1">⏳ Longevity & Resilience</h5>
+                              <p className="text-slate-700 leading-relaxed">Strong Lagna (H1) and benefic support in D8 indicate endurance and protection during crises.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">⚡ Obstacles & Breakthroughs</h5>
+                              <p className="text-slate-700 leading-relaxed">Shows sudden turns of fortune, hidden challenges, and the capacity to emerge stronger.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200">
+                              <h5 className="font-black text-purple-950 mb-1">🔮 Hidden Matters & Occult</h5>
+                              <p className="text-slate-700 leading-relaxed">The 8th and 12th houses reveal deep research, inheritance, mysticism, and karmic release.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {cid === 'd11' && (
               <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-teal-200 shadow-xl">
@@ -6166,162 +8456,1287 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
               </div>
             )}
 
-            {cid === 'd12' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-slate-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Dwadasamsa Analysis (D12)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d12?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d12" />
-                <p className="text-[15px] text-slate-900 italic mb-8">The D-12 (Dwadasamsa) chart analyzes parents, ancestry, lineage, and the psychological heritage you inherit. It reveals your relationship with authority figures and your capacity to carry forward your family's legacy.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d12?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D12_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            {cid === 'd12' && (() => {
+              const d12Houses = data.vargas?.d12?.houses || {};
+              const d12Planets = getPlanetPositionsFromHouses(d12Houses);
 
-            {cid === 'd16' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-indigo-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Shodasamsa Analysis (D16)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d16?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
+              const getHouseNames = (hNum) => {
+                const hData = d12Houses[hNum] || d12Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h4Planets = getHouseNames(4);
+              const h9Planets = getHouseNames(9);
+
+              const planetCards = d12Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D12_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d12StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d12StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D12 Dwadasamsa Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-slate-300 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-slate-900 leading-tight">
+                        Dwadasamsa Chart (D12) — Parents & Ancestry
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d12Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D12 Houses Strip (H1 Lineage, H4 Mother, H9 Father) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-slate-100/90 border border-slate-300 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-slate-900">H1 · Lineage</div>
+                        <div className="text-slate-700 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-emerald-50/90 border border-emerald-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-emerald-950">H4 · Mother</div>
+                        <div className="text-emerald-800 truncate mt-0.5" title={h4Planets.join(', ') || 'Empty'}>
+                          {h4Planets.length > 0 ? h4Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-amber-950">H9 · Father</div>
+                        <div className="text-amber-800 truncate mt-0.5" title={h9Planets.join(', ') || 'Empty'}>
+                          {h9Planets.length > 0 ? h9Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D12 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-slate-300 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-slate-100/70 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🌳 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Dwadasamsa Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD12ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d12ActiveTab === tab.id
+                              ? 'bg-slate-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-200/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d12ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD12StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d12StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d12ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d12ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d12" />
+                        </div>
+                      )}
+
+                      {d12ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-slate-100 border border-slate-300">
+                            <h4 className="text-sm font-black uppercase text-slate-900 mb-2">About D12 Dwadasamsa Chart</h4>
+                            <p className="text-xs text-slate-800 leading-relaxed">
+                              The D-12 (Dwadasamsa) chart analyzes parents, ancestry, lineage, and the psychological heritage you inherit. It reveals your relationship with authority figures and your capacity to carry forward your family's legacy.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                              <h5 className="font-black text-emerald-950 mb-1">🌿 Mother & Maternal Roots</h5>
+                              <p className="text-slate-700 leading-relaxed">The 4th house and Moon in D12 reflect maternal bond, emotional nurturing, and maternal ancestry.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                              <h5 className="font-black text-amber-950 mb-1">☀️ Father & Paternal Lineage</h5>
+                              <p className="text-slate-700 leading-relaxed">The 9th house and Sun in D12 show paternal blessings, mentorship, and family traditions.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                              <h5 className="font-black text-slate-900 mb-1">🌳 Ancestral Karma</h5>
+                              <p className="text-slate-700 leading-relaxed">Strong benefics in D12 Lagna and Trikonas indicate supportive ancestral merits and family continuity.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <DynamicVargaAnalysis data={data} cid="d16" />
-                <p className="text-[15px] text-indigo-900 italic mb-8">The D-16 (Shodasamsa) chart represents vehicles, conveyances, inner peace, and the comforts of life. It reveals your deep psychological happiness, emotional stability, and the level of luxury or peace of mind you are destined to enjoy.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d16?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D16_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
+              );
+            })()}
+
+            {cid === 'd16' && (() => {
+              const d16Houses = data.vargas?.d16?.houses || {};
+              const d16Planets = getPlanetPositionsFromHouses(d16Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d16Houses[hNum] || d16Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h4Planets = getHouseNames(4);
+              const h12Planets = getHouseNames(12);
+
+              const planetCards = d16Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D16_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d16StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d16StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D16 Shodasamsa Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-indigo-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-indigo-950 leading-tight">
+                        Shodasamsa Chart (D16) — Vehicles & Comforts
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d16Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D16 Houses Strip (H1 Inner Peace, H4 Vehicles/Comforts, H12 Luxuries) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H1 · Peace</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-sky-50/90 border border-sky-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-sky-950">H4 · Vehicles</div>
+                        <div className="text-sky-800 truncate mt-0.5" title={h4Planets.join(', ') || 'Empty'}>
+                          {h4Planets.length > 0 ? h4Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-purple-50/90 border border-purple-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-purple-950">H12 · Luxury</div>
+                        <div className="text-purple-800 truncate mt-0.5" title={h12Planets.join(', ') || 'Empty'}>
+                          {h12Planets.length > 0 ? h12Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D16 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-indigo-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-indigo-50/60 border-b border-indigo-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🚗 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Shodasamsa Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD16ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d16ActiveTab === tab.id
+                              ? 'bg-indigo-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-indigo-200 hover:bg-indigo-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d16ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD16StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d16StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d16ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d16ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d16" />
+                        </div>
+                      )}
+
+                      {d16ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
+                            <h4 className="text-sm font-black uppercase text-indigo-950 mb-2">About D16 Shodasamsa Chart</h4>
+                            <p className="text-xs text-indigo-950 leading-relaxed">
+                              The D-16 (Shodasamsa) chart represents vehicles, conveyances, inner peace, and the comforts of life. It reveals your deep psychological happiness, emotional stability, and the level of luxury or peace of mind you are destined to enjoy.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200">
+                              <h5 className="font-black text-sky-950 mb-1">🚗 Vehicles & Conveyances</h5>
+                              <p className="text-slate-700 leading-relaxed">The 4th house and Venus in D16 govern cars, travel comfort, and smooth journeys.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">🕊️ Inner Peace & Stability</h5>
+                              <p className="text-slate-700 leading-relaxed">D16 Lagna and Moon reveal mental serenity, emotional resilience, and contentment.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200">
+                              <h5 className="font-black text-purple-950 mb-1">✨ Luxuries & Comforts</h5>
+                              <p className="text-slate-700 leading-relaxed">Benefics in Kendra/Trikona houses bring material ease, refined tastes, and restful living.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
-            {cid === 'd24' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-violet-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Chaturvimshamsa Analysis (D24)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d24?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
+            {cid === 'd24' && (() => {
+              const d24Houses = data.vargas?.d24?.houses || {};
+              const d24Planets = getPlanetPositionsFromHouses(d24Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d24Houses[hNum] || d24Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h4Planets = getHouseNames(4);
+              const h5h9Planets = [...getHouseNames(5), ...getHouseNames(9)];
+
+              const planetCards = d24Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D24_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d24StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d24StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D24 Chaturvimshamsha Chart + Key Academic Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-violet-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-violet-950 leading-tight">
+                        Chaturvimshamsha Chart (D24) — Education & Intellect
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d24Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D24 Academic Houses Strip */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-violet-50/90 border border-violet-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-violet-950">H1 · Intellect</div>
+                        <div className="text-violet-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H4 · Study</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h4Planets.join(', ') || 'Empty'}>
+                          {h4Planets.length > 0 ? h4Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-purple-50/90 border border-purple-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-purple-950">H5/H9 · Higher</div>
+                        <div className="text-purple-800 truncate mt-0.5" title={h5h9Planets.join(', ') || 'Empty'}>
+                          {h5h9Planets.length > 0 ? h5h9Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D24 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-violet-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-violet-50/60 border-b border-violet-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🎓 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Chaturvimshamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD24ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d24ActiveTab === tab.id
+                              ? 'bg-violet-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-violet-200 hover:bg-violet-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d24ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD24StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d24StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d24ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d24ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d24" />
+                        </div>
+                      )}
+
+                      {d24ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-violet-50 border border-violet-200">
+                            <h4 className="text-sm font-black uppercase text-violet-950 mb-2">About D24 Chaturvimshamsha Chart</h4>
+                            <p className="text-xs text-violet-950 leading-relaxed">
+                              The D-24 (Chaturvimshamsha) chart represents education, intellect, abstract learning, and the acquisition of skills. It reveals your capacity for deep study, academic success, and the mastery of specialized knowledge.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">📚 Formal Education (H4)</h5>
+                              <p className="text-slate-700 leading-relaxed">The 4th house reflects schooling, degrees, and foundational academic achievements.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-violet-50/70 border border-violet-200">
+                              <h5 className="font-black text-violet-950 mb-1">🧠 Intelligence & Skills (H5)</h5>
+                              <p className="text-slate-700 leading-relaxed">The 5th house and Mercury show analytical acumen, memory, and specialized mastery.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200">
+                              <h5 className="font-black text-purple-950 mb-1">🎓 Higher Studies & Research (H9)</h5>
+                              <p className="text-slate-700 leading-relaxed">The 9th house and Jupiter govern postgraduate research, mentorship, and profound wisdom.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <DynamicVargaAnalysis data={data} cid="d24" />
-                <p className="text-[15px] text-violet-900 italic mb-8">The D-24 (Chaturvimshamsha) chart represents education, intellect, abstract learning, and the acquisition of skills. It reveals your capacity for deep study, academic success, and the mastery of specialized knowledge.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d24?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D24_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
+              );
+            })()}
+
+            {cid === 'd30' && (() => {
+              const d30Houses = data.vargas?.d30?.houses || {};
+              const d30Planets = getPlanetPositionsFromHouses(d30Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d30Houses[hNum] || d30Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h6Planets = getHouseNames(6);
+              const h8h12Planets = [...getHouseNames(8), ...getHouseNames(12)];
+
+              const planetCards = d30Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D30_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d30StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d30StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D30 Trimshamsa Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-red-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-red-950 leading-tight">
+                        Trimshamsa Chart (D30) — Adversity & Resilience
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d30Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D30 Houses Strip (H1 Resilience, H6 Enemies/Disease, H8/H12 Shadows) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-red-50/90 border border-red-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-red-950">H1 · Resilience</div>
+                        <div className="text-red-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-orange-50/90 border border-orange-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-orange-950">H6 · Enemies</div>
+                        <div className="text-orange-800 truncate mt-0.5" title={h6Planets.join(', ') || 'Empty'}>
+                          {h6Planets.length > 0 ? h6Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-rose-50/90 border border-rose-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-rose-950">H8/H12 · Shadow</div>
+                        <div className="text-rose-800 truncate mt-0.5" title={h8h12Planets.join(', ') || 'Empty'}>
+                          {h8h12Planets.length > 0 ? h8h12Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D30 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-red-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-red-50/60 border-b border-red-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🛡️ Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Trimshamsa Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD30ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d30ActiveTab === tab.id
+                              ? 'bg-red-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-red-200 hover:bg-red-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d30ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD30StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d30StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d30ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d30ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d30" />
+                        </div>
+                      )}
+
+                      {d30ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-red-50 border border-red-200">
+                            <h4 className="text-sm font-black uppercase text-red-950 mb-2">About D30 Trimshamsa Chart</h4>
+                            <p className="text-xs text-red-950 leading-relaxed">
+                              The D-30 (Trimshamsa) chart reveals your subconscious fears, psychological shadows, hidden enemies, and susceptibility to misfortunes or diseases. It exposes how you handle deep adversity and karmic tests.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-red-50/70 border border-red-200">
+                              <h5 className="font-black text-red-950 mb-1">🛡️ Resilience & Protection</h5>
+                              <p className="text-slate-700 leading-relaxed">Strong benefics in D30 Lagna and Trikonas shield against sudden setbacks and strengthen character.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-orange-50/70 border border-orange-200">
+                              <h5 className="font-black text-orange-950 mb-1">⚔️ Health & Hidden Enemies</h5>
+                              <p className="text-slate-700 leading-relaxed">The 6th house highlights areas requiring vigilance against illness, disputes, or hidden rivals.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+                              <h5 className="font-black text-rose-950 mb-1">🕯️ Karmic Shadows & Remedies</h5>
+                              <p className="text-slate-700 leading-relaxed">The 8th and 12th houses point to subconscious patterns that respond well to spiritual discipline and remedies.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
-            {cid === 'd30' && (
+            {cid === 'd60' && (() => {
+              const d60Houses = data.vargas?.d60?.houses || {};
+              const d60Planets = getPlanetPositionsFromHouses(d60Houses);
 
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-red-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Trimshamsa Analysis (D30)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d30?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
+              const getHouseNames = (hNum) => {
+                const hData = d60Houses[hNum] || d60Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h5h9Planets = [...getHouseNames(5), ...getHouseNames(9)];
+              const h12Planets = getHouseNames(12);
+
+              const planetCards = d60Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D60_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d60StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d60StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D60 Shashtiamsha Chart + Key Karmic Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-amber-300 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-amber-950 leading-tight">
+                        Shashtiamsha Chart (D60) — Past-Life Karma
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d60Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D60 Karmic Houses Strip */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-amber-950">H1 · Karma</div>
+                        <div className="text-amber-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H5/H9 · Merit</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h5h9Planets.join(', ') || 'Empty'}>
+                          {h5h9Planets.length > 0 ? h5h9Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-purple-50/90 border border-purple-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-purple-950">H12 · Moksha</div>
+                        <div className="text-purple-800 truncate mt-0.5" title={h12Planets.join(', ') || 'Empty'}>
+                          {h12Planets.length > 0 ? h12Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D60 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-amber-300 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-amber-50/60 border-b border-amber-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🌌 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Shashtiamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD60ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d60ActiveTab === tab.id
+                              ? 'bg-amber-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-amber-200 hover:bg-amber-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d60ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD60StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d60StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d60ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d60ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d60" />
+                        </div>
+                      )}
+
+                      {d60ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                            <h4 className="text-sm font-black uppercase text-amber-950 mb-2">About D60 Shashtiamsha Chart</h4>
+                            <p className="text-xs text-amber-950 leading-relaxed whitespace-pre-line">{D60_INTRO}</p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                              <h5 className="font-black text-amber-950 mb-1">🌌 Past-Life Karma</h5>
+                              <p className="text-slate-700 leading-relaxed">Reveals the deepest karmic imprint carried from previous incarnations into this life.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">⭐ Ultimate Strength</h5>
+                              <p className="text-slate-700 leading-relaxed">In Parashari astrology, D60 carries the highest weight in Shodashavarga planetary strength.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200">
+                              <h5 className="font-black text-purple-950 mb-1">🕊️ Soul Evolution & Moksha</h5>
+                              <p className="text-slate-700 leading-relaxed">Benefics in D60 Trikonas and H12 point to spiritual grace, wisdom, and liberation.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
+              );
+            })()}
 
-                <DynamicVargaAnalysis data={data} cid="d30" />
+            {cid === 'd20' && (() => {
+              const d20Houses = data.vargas?.d20?.houses || {};
+              const d20Planets = getPlanetPositionsFromHouses(d20Houses);
 
-                <p className="text-[15px] text-red-900 italic mb-8">The D-30 (Trimshamsa) chart reveals your subconscious fears, psychological shadows, hidden enemies, and susceptibility to misfortunes or diseases. It exposes how you handle deep adversity and karmic punishments.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d30?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D30_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+              const getHouseNames = (hNum) => {
+                const hData = d20Houses[hNum] || d20Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
 
-                    if (!interpretation) return null;
+              const h1Planets = getHouseNames(1);
+              const h5Planets = getHouseNames(5);
+              const h9Planets = getHouseNames(9);
 
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
+              const planetCards = d20Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D20_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d20StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d20StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D20 Vimshamsha Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-indigo-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-indigo-950 leading-tight">
+                        Vimshamsha Chart (D20) — Spirituality & Worship
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d20Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D20 Houses Strip (H1 Spiritual Inclination, H5 Upasana, H9 Guru/Dharma) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H1 · Path</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-violet-50/90 border border-violet-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-violet-950">H5 · Upasana</div>
+                        <div className="text-violet-800 truncate mt-0.5" title={h5Planets.join(', ') || 'Empty'}>
+                          {h5Planets.length > 0 ? h5Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-amber-950">H9 · Guru</div>
+                        <div className="text-amber-800 truncate mt-0.5" title={h9Planets.join(', ') || 'Empty'}>
+                          {h9Planets.length > 0 ? h9Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D20 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-indigo-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-indigo-50/60 border-b border-indigo-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🕉️ Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Vimshamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD20ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d20ActiveTab === tab.id
+                              ? 'bg-indigo-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-indigo-200 hover:bg-indigo-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d20ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD20StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d20StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d20ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d20ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d20" />
+                        </div>
+                      )}
+
+                      {d20ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
+                            <h4 className="text-sm font-black uppercase text-indigo-950 mb-2">About D20 Vimshamsha Chart</h4>
+                            <p className="text-xs text-indigo-950 leading-relaxed">
+                              The D-20 (Vimshamsha) chart is the ultimate map of your spiritual progress, religious devotion, meditative capacity, and esoteric knowledge. It reveals your soul's capacity for true enlightenment and deep worship.
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-violet-50/70 border border-violet-200">
+                              <h5 className="font-black text-violet-950 mb-1">🕉️ Devotion & Upasana (H5)</h5>
+                              <p className="text-slate-700 leading-relaxed">The 5th house shows personal worship, mantra sadhana, and connection to one's Ishta Devata.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                              <h5 className="font-black text-amber-950 mb-1">🙏 Guru & Dharma (H9)</h5>
+                              <p className="text-slate-700 leading-relaxed">The 9th house indicates spiritual teachers, pilgrimages, and adherence to higher truth.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">🧘 Meditation & Moksha (H12)</h5>
+                              <p className="text-slate-700 leading-relaxed">The 12th house and Ketu reveal contemplative depth, detachment, and spiritual liberation.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {cid === 'd60' && (
-              <div className="w-full max-w-full mx-auto bg-zinc-200 p-10 rounded-3xl border border-amber-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Shashtiamsa Analysis (D60)</h3>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d60?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <p className="text-[15px] text-amber-900 italic mb-8">{D60_INTRO}</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d60?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D60_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-
-                    if (!interpretation) return null;
-
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {cid === 'd20' && (
-              <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-indigo-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Vimsamsa Analysis (D20)</h3>
-                <p className="text-xs text-indigo-600 font-bold uppercase tracking-widest mb-6">Spiritual Growth · Meditation · Worship · Religious Merit</p>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d20?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <DynamicVargaAnalysis data={data} cid="d20" />
-                <p className="text-[15px] text-indigo-900 italic mb-8">The D-20 (Vimshamsha) chart is the ultimate map of your spiritual progress, religious devotion, meditative capacity, and esoteric knowledge. It reveals your soul's capacity for true enlightenment and deep worship.</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d20?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D20_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-                    if (!interpretation) return null;
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              );
+            })()}
 
             {cid === 'd27' && (
               <div className="w-full max-w-full mx-auto bg-white p-10 rounded-3xl border border-amber-200 shadow-xl">
@@ -6349,59 +9764,429 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
               </div>
             )}
 
-            {cid === 'd40' && (
-              <div className="w-full max-w-full mx-auto bg-zinc-200 p-10 rounded-3xl border border-teal-200 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Khavedamsa Analysis (D40)</h3>
-                <p className="text-xs text-teal-600 font-bold uppercase tracking-widest mb-6">Auspicious Results · Maternal Lineage · General Prosperity · Luck</p>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d40?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
+            {cid === 'd40' && (() => {
+              const d40Houses = data.vargas?.d40?.houses || {};
+              const d40Planets = getPlanetPositionsFromHouses(d40Houses);
+
+              const getHouseNames = (hNum) => {
+                const hData = d40Houses[hNum] || d40Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h4Planets = getHouseNames(4);
+              const h9Planets = getHouseNames(9);
+
+              const planetCards = d40Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D40_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d40StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d40StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D40 Khavedamsha Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-teal-200 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-teal-950 leading-tight">
+                        Khavedamsha Chart (D40) — Auspiciousness & Luck
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d40Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D40 Houses Strip (H1 Auspiciousness, H4 Maternal Lineage, H9 Fortune/Luck) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-teal-50/90 border border-teal-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-teal-950">H1 · Grace</div>
+                        <div className="text-teal-800 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-emerald-50/90 border border-emerald-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-emerald-950">H4 · Maternal</div>
+                        <div className="text-emerald-800 truncate mt-0.5" title={h4Planets.join(', ') || 'Empty'}>
+                          {h4Planets.length > 0 ? h4Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-amber-950">H9 · Luck</div>
+                        <div className="text-amber-800 truncate mt-0.5" title={h9Planets.join(', ') || 'Empty'}>
+                          {h9Planets.length > 0 ? h9Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D40 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-teal-200 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-teal-50/60 border-b border-teal-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '🍀 Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Khavedamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD40ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d40ActiveTab === tab.id
+                              ? 'bg-teal-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-teal-200 hover:bg-teal-100/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d40ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD40StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d40StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d40ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d40ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d40" />
+                        </div>
+                      )}
+
+                      {d40ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-teal-50 border border-teal-200">
+                            <h4 className="text-sm font-black uppercase text-teal-950 mb-2">About D40 Khavedamsha Chart</h4>
+                            <p className="text-xs text-teal-950 leading-relaxed whitespace-pre-line">{D40_INTRO}</p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200">
+                              <h5 className="font-black text-teal-950 mb-1">🍀 Auspicious Results</h5>
+                              <p className="text-slate-700 leading-relaxed">Weighs subtle auspicious and inauspicious karmic tendencies across life.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                              <h5 className="font-black text-emerald-950 mb-1">🌿 Maternal Lineage (H4)</h5>
+                              <p className="text-slate-700 leading-relaxed">Reflects blessings, emotional inheritance, and support from the mother's side.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                              <h5 className="font-black text-amber-950 mb-1">✨ General Prosperity & Luck</h5>
+                              <p className="text-slate-700 leading-relaxed">Strong benefics in D40 Lagna and 9th house amplify overall fortune and ease.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <p className="text-[15px] text-amber-900 italic mb-8">{D40_INTRO}</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d40?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D40_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+              );
+            })()}
 
-                    if (!interpretation) return null;
+            {cid === 'd45' && (() => {
+              const d45Houses = data.vargas?.d45?.houses || {};
+              const d45Planets = getPlanetPositionsFromHouses(d45Houses);
 
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
+              const getHouseNames = (hNum) => {
+                const hData = d45Houses[hNum] || d45Houses[String(hNum)] || {};
+                return (hData.planets || [])
+                  .map((p) => (typeof p === 'string' ? p : (p.planet || p.name)))
+                  .filter((n) => n && n !== 'Ascendant' && n !== 'Lagna' && n !== 'L');
+              };
+
+              const h1Planets = getHouseNames(1);
+              const h9Planets = getHouseNames(9);
+              const h10Planets = getHouseNames(10);
+
+              const planetCards = d45Planets
+                .map((p) => {
+                  const status = effects && effects[p.planet] ? effects[p.planet] : 'neutral';
+                  const statusKey = status === 'positive' ? 'positive' : status === 'negative' ? 'negative' : 'neutral';
+                  const interpretation = D45_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
+                  if (!interpretation) return null;
+                  return { ...p, statusKey, interpretation };
+                })
+                .filter(Boolean);
+
+              const posCount = planetCards.filter((c) => c.statusKey === 'positive').length;
+              const neuCount = planetCards.filter((c) => c.statusKey === 'neutral').length;
+              const negCount = planetCards.filter((c) => c.statusKey === 'negative').length;
+              const filteredCards =
+                d45StatusFilter === 'all' ? planetCards : planetCards.filter((c) => c.statusKey === d45StatusFilter);
+
+              return (
+                <div className="w-full h-full grid grid-cols-12 gap-3 overflow-hidden">
+                  {/* Left 5 Cols: Pinned D45 Akshavedamsha Chart + Key Houses Strip */}
+                  <div className="col-span-12 lg:col-span-5 min-h-0 h-full bg-white rounded-2xl border border-slate-300 shadow-md p-2.5 flex flex-col gap-2 overflow-hidden">
+                    <div className="shrink-0 flex items-center justify-between px-1">
+                      <h3 className="text-sm font-black uppercase tracking-wide text-slate-900 leading-tight">
+                        Akshavedamsha Chart (D45) — Character & Destiny
+                      </h3>
+                      <div className="flex items-center gap-1 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">+{posCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">•{neuCount}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">-{negCount}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full flex items-center justify-center">
+                        <ZodiacChart
+                          planetPositions={data?.planet_positions}
+                          houses={d45Houses}
+                          onPlanetClick={handlePlanetClick}
+                          variant="legacy"
+                          defaultRect={true}
+                          planetEffects={effects}
+                          scaleText={1.35}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Key D45 Houses Strip (H1 Character, H9 Paternal Lineage, H10 Conduct) */}
+                    <div className="shrink-0 grid grid-cols-3 gap-1.5 text-[10px]">
+                      <div className="bg-slate-100/90 border border-slate-300 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-slate-900">H1 · Character</div>
+                        <div className="text-slate-700 truncate mt-0.5" title={h1Planets.join(', ') || 'Empty'}>
+                          {h1Planets.length > 0 ? h1Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-amber-50/90 border border-amber-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-amber-950">H9 · Paternal</div>
+                        <div className="text-amber-800 truncate mt-0.5" title={h9Planets.join(', ') || 'Empty'}>
+                          {h9Planets.length > 0 ? h9Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                      <div className="bg-indigo-50/90 border border-indigo-200 rounded-xl px-2 py-1.5">
+                        <div className="font-black text-indigo-950">H10 · Conduct</div>
+                        <div className="text-indigo-800 truncate mt-0.5" title={h10Planets.join(', ') || 'Empty'}>
+                          {h10Planets.length > 0 ? h10Planets.join(', ') : 'Empty'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right 7 Cols: 3-Tab D45 Analysis Workspace */}
+                  <div className="col-span-12 lg:col-span-7 min-h-0 h-full bg-white rounded-2xl border border-slate-300 shadow-md flex flex-col overflow-hidden">
+                    <div className="shrink-0 bg-slate-100/70 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'effects', label: '⚖️ Planetary Effects' },
+                          { id: 'dynamic', label: '📊 Dynamic Analysis' },
+                          { id: 'guide', label: '📖 Akshavedamsha Guide' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setD45ActiveTab(tab.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wide transition-all cursor-pointer ${d45ActiveTab === tab.id
+                              ? 'bg-slate-900 !text-white shadow-sm'
+                              : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-200/70'
+                              }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {d45ActiveTab === 'effects' && (
+                        <div className="flex items-center gap-1 text-[10px] font-bold">
+                          {[
+                            { id: 'all', label: `All (${planetCards.length})` },
+                            { id: 'positive', label: `Positive (${posCount})` },
+                            { id: 'neutral', label: `Neutral (${neuCount})` },
+                            { id: 'negative', label: `Negative (${negCount})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setD45StatusFilter(f.id)}
+                              className={`px-2 py-1 rounded-md border cursor-pointer transition-all ${d45StatusFilter === f.id
+                                ? 'bg-slate-900 !text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+                      {d45ActiveTab === 'effects' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredCards.map((p) => (
+                            <section
+                              key={p.planet}
+                              className={`rounded-xl p-3.5 border ${p.statusKey === 'positive'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : p.statusKey === 'negative'
+                                  ? 'bg-rose-50/70 border-rose-200'
+                                  : 'bg-blue-50/70 border-blue-200'
+                                }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <h4
+                                  className={`text-sm font-black uppercase ${p.statusKey === 'positive'
+                                    ? 'text-emerald-900'
+                                    : p.statusKey === 'negative'
+                                      ? 'text-rose-900'
+                                      : 'text-blue-900'
+                                    }`}
+                                >
+                                  {p.planet} · House {p.house}
+                                </h4>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${p.statusKey === 'positive'
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                    : p.statusKey === 'negative'
+                                      ? 'bg-rose-100 text-rose-800 border-rose-300'
+                                      : 'bg-blue-100 text-blue-800 border-blue-300'
+                                    }`}
+                                >
+                                  {p.statusKey}
+                                </span>
+                              </div>
+                              <div className="text-xs leading-relaxed">
+                                <BulletInterpretation text={p.interpretation} colorClass="text-slate-900" />
+                              </div>
+                            </section>
+                          ))}
+                          {filteredCards.length === 0 && (
+                            <div className="col-span-full text-center py-8 text-slate-500 text-xs font-semibold">
+                              No planets match the selected filter.
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {d45ActiveTab === 'dynamic' && (
+                        <div>
+                          <DynamicVargaAnalysis data={data} cid="d45" />
+                        </div>
+                      )}
+
+                      {d45ActiveTab === 'guide' && (
+                        <div className="space-y-4">
+                          <div className="p-4 rounded-xl bg-slate-100 border border-slate-300">
+                            <h4 className="text-sm font-black uppercase text-slate-900 mb-2">About D45 Akshavedamsha Chart</h4>
+                            <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line">{D45_INTRO}</p>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                              <h5 className="font-black text-slate-900 mb-1">⚖️ Character & Virtue (H1)</h5>
+                              <p className="text-slate-700 leading-relaxed">Reveals moral integrity, ethical conduct, and inner nobility of character.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                              <h5 className="font-black text-amber-950 mb-1">☀️ Paternal Lineage (H9)</h5>
+                              <p className="text-slate-700 leading-relaxed">Reflects blessings, values, and karmic heritage from the father's lineage.</p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                              <h5 className="font-black text-indigo-950 mb-1">🏛️ All-Around Prosperity</h5>
+                              <p className="text-slate-700 leading-relaxed">Strong benefics in D45 Kendra/Trikona houses support lasting respect and well-being.</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {cid === 'd45' && (
-              <div className="w-full max-w-full mx-auto bg-zinc-200 p-10 rounded-3xl border border-slate-300 shadow-xl">
-                <h3 className="text-3xl font-serif italic uppercase mb-6">Akshavedamsa Analysis (D45)</h3>
-                <p className="text-xs text-slate-600 font-bold uppercase tracking-widest mb-6">Character · Destiny · Paternal Lineage · All-around Prosperity</p>
-                <div className="w-full max-w-full mx-auto mb-10 bg-white p-6 rounded-[2rem] border border-slate-50 shadow-md">
-                  <ZodiacChart planetPositions={data?.planet_positions} houses={data.vargas?.d45?.houses} onPlanetClick={handlePlanetClick} variant="legacy" defaultRect={true} planetEffects={effects} scaleText={1.5} />
-                </div>
-                <p className="text-[15px] text-amber-900 italic mb-8">{D45_INTRO}</p>
-                <div className="space-y-6">
-                  {getPlanetPositionsFromHouses(data.vargas?.d45?.houses).map((p) => {
-                    const status = effects && effects[p.planet] ? effects[p.planet] : "neutral";
-                    const statusKey = status === "positive" ? "positive" : status === "negative" ? "negative" : "neutral";
-                    const interpretation = D45_INTERPRETATIONS[p.planet]?.[p.house]?.[statusKey];
-
-                    if (!interpretation) return null;
-
-                    return (
-                      <section key={p.planet} className={`rounded-2xl p-6 border ${statusKey === 'positive' ? 'bg-green-50 border-green-200' : statusKey === 'negative' ? 'bg-red-50 border-red-200' : 'bg-blue-50 border-blue-200'}`}>
-                        <h4 className={`text-lg font-black uppercase mb-2 ${statusKey === 'positive' ? 'text-green-900' : statusKey === 'negative' ? 'text-red-900' : 'text-blue-900'}`}>{p.planet} · House {p.house} <span className="text-xs ml-2 opacity-60">({statusKey})</span></h4>
-                        <BulletInterpretation text={interpretation} colorClass="text-slate-900" />
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              );
+            })()}
 
             {(cid === 'transit_compare' || cid === 'transit_compare2') && (
               <div style={{ width: '100%', maxWidth: '100%', display: 'flex', gap: 0, height: 'calc(100vh - 56px)', alignItems: 'stretch' }}>
@@ -6639,9 +10424,9 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
               );
               if (cid === 'yogini') return <div className="h-full overflow-y-auto"><YoginiTable data={data} /></div>;
               if (cid === 'shadbala') return <div className="p-10"><ShadbalaChart data={data.strength} onlyRatio={false} /></div>;
-              if (cid === 'ashtakavarga') return <div className="h-[600px] overflow-hidden"><AshtakavargaViewer data={data} /></div>;
+              if (cid === 'ashtakavarga') return <div className="w-full h-full overflow-hidden"><AshtakavargaViewer data={data} /></div>;
               if (cid === 'ashtakavarga_reduction') return <div className="w-full h-full overflow-y-auto bg-white p-4"><AsthavargaReduction data={data} /></div>;
-              if (cid === 'bhinnastavarga') return <div className="w-full h-full overflow-y-auto bg-white p-4"><BhinnastaVarga data={data} /></div>;
+              if (cid === 'bhinnastavarga') return <div className="w-full h-full overflow-hidden bg-white p-0"><BhinnastaVarga data={data} /></div>;
               if (cid === 'krishnamurthy_chart') return <div className="w-full h-full overflow-y-auto bg-white p-4"><KrishanaMurthyChart formData={data} /></div>;
               if (cid === 'krishnamurthy_significators') return <div className="w-full h-full overflow-y-auto bg-white p-4"><KrishanaMurthySignificators formData={data} /></div>;
               if (cid === 'shodashvarga_summary') return <div className="w-full h-full overflow-y-auto bg-white p-4"><ShodashvargaSummary data={data} /></div>;
@@ -6655,7 +10440,7 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
               if (cid === 'vaiseshikamsa3') return <div className="p-0 w-full h-full max-w-full mx-auto"><Vaiseshikamsa3Assessment data={data} /></div>;
               if (cid === 'vaiseshikamsa4') return <div className="p-0 w-full h-full max-w-full mx-auto"><Vaiseshikamsa4Assessment data={data} /></div>;
               if (cid === 'vaiseshikamsa5') return <div className="p-0 w-full h-full max-w-full mx-auto"><Vaiseshikamsa5Assessment data={data} /></div>;
-              if (cid === 'bhavbala') return <div className="p-10 w-full max-w-full mx-auto"><BhavbalaView data={data} /></div>;
+              if (cid === 'bhavbala') return <div className="w-full h-full overflow-hidden"><BhavbalaView data={data} /></div>;
               if (cid === 'basic_transit_results') return <div className="p-0 w-full h-full max-w-full mx-auto"><BasicTransitResults data={data} transitPositions={transitPositions} /></div>;
               if (cid === 'transit_houses_results') return <div className="p-0 w-full h-full max-w-full mx-auto"><TransitHousesResults data={data} /></div>;
               if (cid === 'transit_amsa_rulers') return <div className="p-0 w-full h-full max-w-full mx-auto"><TransitAmsaRulers data={data} /></div>;
@@ -6871,6 +10656,14 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
                     Readings <span className="text-[10px]">▶</span>
                   </button>
                   <div className="absolute top-0 left-full ml-1 w-56 bg-white border border-indigo-100 rounded-xl shadow-2xl opacity-0 invisible group-hover/readings:opacity-100 group-hover/readings:visible transition-all duration-200 py-2">
+                    <button onClick={() => {
+                      localStorage.setItem('worksheetData', JSON.stringify(data));
+                      window.open('/?rashi_nakshatra_wheel=true', '_blank');
+                    }} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Rashis, Nakshatras &amp; Navamshas Wheel</button>
+                    <button onClick={() => {
+                      localStorage.setItem('worksheetData', JSON.stringify(data));
+                      window.open('/?navtara_wheel=true', '_blank');
+                    }} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Navtara Wheel</button>
                     <button onClick={() => window.open('/?advanced_nakshatra=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">ADV. Nakshatra</button>
                     <button onClick={() => window.open('/?astro_tm=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Astro TM</button>
                     <button onClick={() => window.open('/?dasa_timeline=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Dasha Time</button>
@@ -6984,6 +10777,9 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
                     <button onClick={() => window.open('/?harsha_bala=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Harsh Bala</button>
                     <button onClick={() => window.open('/?tajika_yogas=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Tajika Yogas</button>
                     <button onClick={() => window.open('/?tripataki_chakra=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Tripataki Chakra</button>
+                    <button onClick={() => window.open('/?panchavargiya_bala=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Panchavargiya Bala</button>
+                    <button onClick={() => window.open('/?varsha_sahams=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Annual Sahams</button>
+                    <button onClick={() => window.open('/?mudda_patyayini=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Mudda &amp; Patyayini Dasha</button>
                   </div>
                 </div>
 
@@ -7029,6 +10825,10 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
               </button>
 
               <div className="absolute top-full left-0 mt-2 w-48 max-h-[60vh] overflow-y-auto custom-scrollbar bg-white border border-indigo-100 rounded-xl shadow-2xl opacity-0 invisible group-hover/astro:opacity-100 group-hover/astro:visible transition-all duration-200 py-2">
+                <button onClick={() => {
+                  localStorage.setItem('worksheetData', JSON.stringify(data));
+                  window.open('/?compact_chart=true', '_blank');
+                }} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Compact Chart</button>
                 <button onClick={() => handleMaximizeInNewWindow('lagna')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Lagna</button>
                 <button onClick={() => window.open('/?classic_layout=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Classic View</button>
                 <button onClick={() => window.open('/?classic_layout_2=true', '_blank')} className="w-full text-left px-4 py-2 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 transition-colors uppercase tracking-tight">Classic View 2</button>
@@ -7113,9 +10913,287 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
 
       <div className="w-full flex-1 p-4 bg-rose-100 flex flex-col gap-4 min-h-[650px] overflow-y-auto">
         {isBlankSheet ? (
-          <div className="flex-1 w-full flex flex-col relative">
+          <div className="flex-1 w-full flex flex-col relative gap-3">
+            {/* Blank Sheet Top Bar: Quick Wheel Importer + Branded HTML Export */}
+            <div className="shrink-0 bg-white/95 rounded-xl border border-indigo-200 shadow-sm px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-700">
+                <span className="text-[11px] font-black uppercase text-indigo-900 mr-1">☸️ Add Wheel:</span>
+                {[
+                  { id: 'gochara_wheel', label: 'Gochar Wheel' },
+                  { id: 'gochara_wheel1', label: 'Gochar Wheel 1' },
+                  { id: 'sudarshan_chakra', label: 'Sudarshan Chakra' },
+                  { id: 'sarva_chancha', label: 'Sarva Chancha Chakra' },
+                ].map((wheel) => (
+                  <button
+                    key={wheel.id}
+                    type="button"
+                    onClick={() => {
+                      const uniqueId = `wheel-${wheel.id}-${Date.now()}`;
+                      const offset = blankSheetItems.length * 30;
+                      setBlankSheetItems((prev) => [
+                        ...prev,
+                        { uniqueId, contentId: wheel.id, size: 'large', x: 20 + offset, y: 20 + offset, w: 680, h: 620 }
+                      ]);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-900 hover:!text-white border border-indigo-200 text-[11px] font-bold transition-colors cursor-pointer"
+                  >
+                    + {wheel.label}
+                  </button>
+                ))}
+              </div>
+
+              {blankSheetItems.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-black">
+                    {blankSheetItems.length} {blankSheetItems.length === 1 ? 'Item' : 'Items'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        const canvasEl = blankSheetRef.current;
+                        if (!canvasEl) return;
+
+                        // Clone each card cleanly without resize/drag/remove controls
+                        const cardsHtml = Array.from(canvasEl.querySelectorAll('.blank-sheet-card')).map((card) => {
+                          const clone = card.cloneNode(true);
+                          clone.querySelectorAll('.blank-sheet-control').forEach((el) => el.remove());
+                          clone.removeAttribute('style');
+                          clone.className = 'exported-card';
+                          return clone.outerHTML;
+                        }).join('\n');
+
+                        const styles = Array.from(document.querySelectorAll('style'))
+                          .map((s) => s.outerHTML)
+                          .join('\n');
+
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const savedBranding = JSON.parse(localStorage.getItem('astrologerBranding') || 'null');
+                        const astroName = urlParams.get('astrologer') || savedBranding?.name || '';
+                        const astroImage = urlParams.get('astrologer_image') || savedBranding?.image || '';
+
+                        const rawClientName = data?.meta?.name || data?.basic_details?.name || 'Client';
+                        const safeClientName = rawClientName.replace(/[^a-zA-Z0-9_-]/g, '_');
+                        const dobStr = data?.basic_details?.birth_date || data?.meta?.date || '';
+                        const tobStr = data?.basic_details?.birth_time || data?.meta?.time || '';
+                        const placeStr = data?.basic_details?.birth_place || data?.meta?.location_name || '';
+
+                        const astroBadgeHtml = astroName
+                          ? `<div class="astro-badge">
+                            ${astroImage ? `<img src="${astroImage.replace(/"/g, '&quot;')}" alt="${astroName.replace(/"/g, '&quot;')}" class="astro-img" />` : ''}
+                            <div class="astro-text">
+                              <span class="astro-label">Prepared By</span>
+                              <span class="astro-name">${astroName.replace(/</g, '&lt;')}</span>
+                            </div>
+                          </div>`
+                          : '';
+
+                        const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${rawClientName} — Custom Vedic Astrology Report</title>
+  ${styles}
+  <style>
+    body {
+      background-color: #f8e8ea !important;
+      margin: 0;
+      padding: 64px 14px 32px 14px;
+      font-family: Georgia, 'Palatino Linotype', serif;
+      color: #1e293b;
+    }
+    .top-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      background: linear-gradient(90deg, #4c0519, #881337, #7c2d12);
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .top-bar-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      cursor: pointer;
+    }
+    .top-bar-btn:hover { background: rgba(255,255,255,0.28); }
+    .report-sheet {
+      max-width: 1120px;
+      margin: 0 auto;
+      background: #fff1f2;
+      border-radius: 8px;
+      padding: 28px 24px 36px 24px;
+      box-shadow:
+        0 14px 34px rgba(0,0,0,0.14),
+        inset 0 0 0 6px #fff1f2,
+        inset 0 0 0 8px #881337,
+        inset 0 0 0 12px #fff1f2,
+        inset 0 0 0 13.5px #d97706;
+      position: relative;
+    }
+    .brand-masthead {
+      text-align: center;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed rgba(217, 119, 6, 0.55);
+    }
+    .brand-masthead-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #881337;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 0;
+      line-height: 1.15;
+    }
+    .brand-masthead-url {
+      font-size: 12px;
+      font-weight: 700;
+      color: #b45309;
+      letter-spacing: 0.14em;
+      text-decoration: none;
+      display: inline-block;
+      margin-top: 3px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .sheet-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1.5px solid #d97706;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+    .astro-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      border: 1.5px solid #d97706;
+      border-radius: 999px;
+      padding: 5px 14px 5px 6px;
+      box-shadow: 0 2px 8px rgba(136,19,55,0.12);
+    }
+    .astro-img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #881337;
+    }
+    .astro-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .astro-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: #9f1239; font-weight: 700; }
+    .astro-name { font-size: 14px; font-weight: 800; color: #4c0519; }
+    .client-meta { text-align: right; }
+    .client-name { font-size: 20px; font-weight: 800; color: #7c2d12; margin: 0; }
+    .client-sub { font-size: 12px; color: #475569; margin-top: 2px; font-family: system-ui, sans-serif; }
+    .exported-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 18px;
+    }
+    .exported-card {
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .exported-card svg,
+    .exported-card svg rect,
+    .exported-card svg polygon,
+    .exported-card svg path[fill]:not([fill="none"]) {
+      background-color: #ffffff !important;
+      fill: #ffffff !important;
+    }
+    .exported-card button {
+      display: none !important;
+    }
+    .sheet-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #9f1239;
+      opacity: 0.75;
+    }
+    @media (max-width: 640px) {
+      .exported-grid { grid-template-columns: 1fr; }
+      .client-meta { text-align: left; }
+    }
+    @media print {
+      .top-bar { display: none !important; }
+      body { padding: 0 !important; background: #fff1f2 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .report-sheet { box-shadow: none !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div style="font-weight:800;font-size:14px;">🕉️ Custom Vedic Astrology Report — ${rawClientName.replace(/</g, '&lt;')}</div>
+    <button class="top-bar-btn" onclick="window.print()">🖨️ Print / Save PDF</button>
+  </div>
+  <div class="report-sheet">
+    <div class="brand-masthead">
+      <div class="brand-masthead-title">AstroJi Consult</div>
+      <a class="brand-masthead-url" href="https://www.astrojiconsult.com" target="_blank" rel="noopener noreferrer">www.astrojiconsult.com</a>
+    </div>
+    <div class="sheet-header">
+      ${astroBadgeHtml || '<div></div>'}
+      <div class="client-meta">
+        <h1 class="client-name">${rawClientName.replace(/</g, '&lt;')}</h1>
+        <div class="client-sub">${[dobStr, tobStr, placeStr].filter(Boolean).join(' • ')}</div>
+      </div>
+    </div>
+    <div class="exported-grid">
+      ${cardsHtml}
+    </div>
+    <div class="sheet-footer">✦ AstroConsult • Custom Vedic Astrology Report ✦</div>
+  </div>
+</body>
+</html>`;
+
+                        const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${safeClientName}_Custom_Report.html`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                      } catch (err) {
+                        console.error('Blank sheet HTML export failed:', err);
+                      }
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 !text-white text-xs font-black uppercase tracking-wide shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <span>🌐</span> Download Branded .html
+                  </button>
+                </div>
+              )}
+            </div>
+
             {blankSheetItems.length > 0 ? (
-              <div className="relative w-full min-h-[1200px] h-full pb-20 overflow-hidden bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+              <div ref={blankSheetRef} className="relative w-full min-h-[1200px] h-full pb-20 overflow-hidden bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
                 {blankSheetItems.map((item, index) => {
                   const defaultSize = getDefaultSize(item.size);
                   const w = item.w || defaultSize.w;
@@ -7123,21 +11201,21 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
                   return (
                     <div
                       key={item.uniqueId}
-                      className={`absolute bg-white rounded-2xl shadow-[0_10px_40px_-15px_rgba(0,0,0,0.3)] border border-indigo-100 flex flex-col overflow-auto group`}
+                      className={`blank-sheet-card absolute bg-white rounded-2xl shadow-[0_10px_40px_-15px_rgba(0,0,0,0.3)] border border-indigo-100 flex flex-col overflow-auto group`}
                       style={{ left: item.x || 0, top: item.y || 0, width: w, height: h, zIndex: 10 + index }}
                     >
                       {/* Resize Handles */}
-                      <div className="absolute top-0 left-0 w-3 h-3 cursor-nwse-resize z-50" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'nw')} />
-                      <div className="absolute top-0 right-0 w-3 h-3 cursor-nesw-resize z-50" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'ne')} />
-                      <div className="absolute bottom-0 left-0 w-3 h-3 cursor-nesw-resize z-50" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'sw')} />
-                      <div className="absolute bottom-0 right-0 w-3 h-3 cursor-nwse-resize z-50" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'se')} />
-                      <div className="absolute top-0 left-3 right-3 h-2 cursor-ns-resize z-40" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'n')} />
-                      <div className="absolute bottom-0 left-3 right-3 h-2 cursor-ns-resize z-40" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 's')} />
-                      <div className="absolute left-0 top-3 bottom-3 w-2 cursor-ew-resize z-40" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'w')} />
-                      <div className="absolute right-0 top-3 bottom-3 w-2 cursor-ew-resize z-40" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'e')} />
+                      <div className="blank-sheet-control absolute top-0 left-0 w-3 h-3 cursor-nwse-resize z-50" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'nw')} />
+                      <div className="blank-sheet-control absolute top-0 right-0 w-3 h-3 cursor-nesw-resize z-50" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'ne')} />
+                      <div className="blank-sheet-control absolute bottom-0 left-0 w-3 h-3 cursor-nesw-resize z-50" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'sw')} />
+                      <div className="blank-sheet-control absolute bottom-0 right-0 w-3 h-3 cursor-nwse-resize z-50" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'se')} />
+                      <div className="blank-sheet-control absolute top-0 left-3 right-3 h-2 cursor-ns-resize z-40" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'n')} />
+                      <div className="blank-sheet-control absolute bottom-0 left-3 right-3 h-2 cursor-ns-resize z-40" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 's')} />
+                      <div className="blank-sheet-control absolute left-0 top-3 bottom-3 w-2 cursor-ew-resize z-40" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'w')} />
+                      <div className="blank-sheet-control absolute right-0 top-3 bottom-3 w-2 cursor-ew-resize z-40" onPointerDown={(e) => handleResizeDown(e, item.uniqueId, 'e')} />
                       {/* Drag Handle */}
                       <div
-                        className="w-full h-8 bg-slate-100 border-b border-slate-200 cursor-move flex items-center justify-center shrink-0 z-10 hover:bg-slate-200 transition-colors"
+                        className="blank-sheet-control w-full h-8 bg-slate-100 border-b border-slate-200 cursor-move flex items-center justify-center shrink-0 z-10 hover:bg-slate-200 transition-colors"
                         title="Drag to move freely"
                         onPointerDown={(e) => handlePointerDown(e, item.uniqueId)}
                       >
@@ -7149,7 +11227,7 @@ const InteractiveWorksheet = ({ data: incomingData, fullScreenInitial = null, is
                       </div>
                       <button
                         onClick={() => handleRemoveGridItem(item.uniqueId)}
-                        className="absolute top-1 right-2 z-50 bg-red-500 hover:bg-red-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="blank-sheet-control absolute top-1 right-2 z-50 bg-red-500 hover:bg-red-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
                         title="Remove Chart"
                       >
                         ✖

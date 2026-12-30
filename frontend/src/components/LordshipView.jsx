@@ -107,9 +107,9 @@ export default function LordshipView({ data }) {
     const renderRow = (chartId, title, subTitle, titleSuffix = "Lordships") => {
         const houses = getHouses(chartId);
         return (
-            <div className="flex w-full min-h-[200px]">
+            <div className="flex w-full h-full min-h-0 gap-2 overflow-hidden">
                 {/* Left: Chart */}
-                <div className="flex-1 border-2 border-[#005c99] rounded-lg bg-white relative flex flex-col shadow-sm max-w-[50%]">
+                <div className="flex-1 min-h-0 border-2 border-[#005c99] rounded-lg bg-white relative flex flex-col shadow-sm max-w-[50%] overflow-hidden">
                     <div className="absolute inset-0 flex items-center justify-center p-0 pt-0">
                         <ZodiacChart houses={houses} variant="legacy" defaultRect={true} scaleText={1.6} title={`${title} ${subTitle}`} hideTranslation={true} hideLegend={true} hideOuterRect={true} />
                     </div>
@@ -121,14 +121,12 @@ export default function LordshipView({ data }) {
     };
 
     return (
-        <div className="min-h-screen w-full bg-[#fff0d6] p-2 flex flex-col font-serif overflow-y-auto">
-            <div className="flex flex-col gap-2 flex-1 pb-16">
+        <div className="h-screen w-screen bg-[#fff0d6] p-1.5 flex flex-col font-serif overflow-hidden">
+            <div className="grid grid-rows-3 gap-1.5 flex-1 min-h-0 overflow-hidden">
                 {renderRow('d1', 'Birth Chart', '', 'Lordships')}
                 {renderRow('d9', 'D9 Navamsha', '(spouse)')}
                 {renderRow('d10', 'D10 Dashamsha', '(great successes)')}
             </div>
-
-
         </div>
     );
 }

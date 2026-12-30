@@ -77,6 +77,13 @@ async def generate_report_stream(payload: Dict[str, Any]) -> AsyncGenerator[str,
         model = get_gemini_model()
         chart_data = payload.get("chart_data", {})
         report_type = payload.get("report_type", "daily") # daily, monthly, yearly
+        language = str(payload.get("language", "en")).lower()
+        is_hi = language.startswith("hi")
+        lang_instruction = (
+            "IMPORTANT LANGUAGE INSTRUCTION: Write the ENTIRE section in VERY SIMPLE, EASY-TO-READ everyday Hindi (सरल, बोलचाल की आसान हिंदी — Devanagari script) that any ordinary person can understand effortlessly. Avoid heavy Sanskritized words. Use clear, short sentences and explain any astrology term (like मुंथा, वर्षेश, मुद्धा दशा, ताजिक योग) in plain everyday Hindi.\n"
+            if is_hi
+            else ""
+        )
         
         from datetime import datetime
         current_date_str = datetime.now().strftime("%B %d, %Y")
@@ -113,21 +120,26 @@ async def generate_report_stream(payload: Dict[str, Any]) -> AsyncGenerator[str,
         condensed_context = _condense_chart_data(chart_data) + transit_str
         
         # Determine prompt structure based on report type
+        if report_type == "weekly":
+            # Instant Structured Mode (< 0.2s, Zero AI Token Cost)
+            from calculations.weekly_horoscope_engine import compute_instant_weekly_horoscope
+            weekly_md = compute_instant_weekly_horoscope(chart_data, language=language)
+            yield weekly_md
+            return
+
+        if report_type == "monthly":
+            # Instant Structured Mode (< 0.2s, Zero AI Token Cost)
+            from calculations.weekly_horoscope_engine import compute_instant_monthly_horoscope
+            monthly_md = compute_instant_monthly_horoscope(chart_data, language=language)
+            yield monthly_md
+            return
+
         if report_type == "daily":
-            # Daily fits in one single prompt
-            prompt = (
-                f"You are an expert Vedic Astrologer. Today's date is {current_date_str}.\n"
-                f"Generate a comprehensive 1-page Daily Horoscope for today.\n"
-                f"Critically analyze the current transits (Gochar) against the native's birth chart and current Dashas.\n"
-                f"Use the following topics: {', '.join(TOPICS)}.\n"
-                f"Keep each topic to 1 paragraph. Use Markdown headings for each topic.\n\n"
-                f"Native's condensed chart & Transits:\n{condensed_context}"
-            )
-            
-            response = model.generate_content(prompt, stream=True)
-            for chunk in response:
-                if chunk.text:
-                    yield chunk.text
+            # Instant Structured Mode (< 0.1s, Zero AI Token Cost)
+            from calculations.weekly_horoscope_engine import compute_instant_daily_horoscope
+            daily_md = compute_instant_daily_horoscope(chart_data, language=language)
+            yield daily_md
+            return
                     
         else:
             # Monthly and Yearly require massive outputs (30 to 50 pages).
@@ -137,30 +149,81 @@ async def generate_report_stream(payload: Dict[str, Any]) -> AsyncGenerator[str,
             depth_instruction = (
                 "Write an exhaustive, extremely detailed analysis covering 2-3 pages." 
                 if report_type == "monthly" 
-                else "Write an exhaustive, extremely detailed analysis spanning 4-5 pages, breaking down the predictions over different parts of the year."
+                else "Write an exhaustive, extremely detailed analysis spanning 4-5 pages, breaking down the predictions over different parts of the year using Tajika Varshaphala (Varsha Lagna, Muntha, Varsheshwara, Sahams, and Mudda Dasha)."
             )
 
-            for i, topic in enumerate(TOPICS):
+            # For Yearly Horoscope, compute & stream Tajika Varshaphala (K.S. Charak framework) first
+            varshaphala_context = ""
+            if report_type == "yearly":
+                try:
+                    from calculations.varshaphala_engine import compute_tajika_varshaphala
+                    vp_data = compute_tajika_varshaphala(chart_data)
+                    yield vp_data["markdown_summary"] + "\n\n---\n\n"
+                    varshaphala_context = f"\n\nTAJIKA VARSHAPHALA DATA (K.S. Charak System):\n{vp_data['markdown_summary']}"
+                except Exception as vp_err:
+                    print(f"[AI STREAM] Varshaphala calculation error: {vp_err}")
+
+            # Exact 50-Page Tajika Varshaphala Blueprint for Yearly Horoscope
+            YEARLY_50_PAGE_TOPICS = [
+                "पृष्ठ 1–5: जन्म विवरण, जन्म कुंडली, लग्न एवं चंद्र नक्षत्र" if is_hi else "Pages 1–5: Birth Details, Natal Chart, Lagna & Moon Nakshatra",
+                "पृष्ठ 6–10: वर्षप्रवेश, वर्ष लग्न, मुंथा एवं मुंथेश फल" if is_hi else "Pages 6–10: Varshapravesha, Varsha Lagna, Muntha & Muntha Lord",
+                "पृष्ठ 11–15: वर्षेश (Varsheshwara), पंचाधिकारी एवं ग्रह बल" if is_hi else "Pages 11–15: Varsheshwara, Panchadhikari & Planetary Strengths (Panchavargiya Bala)",
+                "पृष्ठ 16–20: ताजिक योग, दृष्टि, इत्थशाल एवं ईशराफ योग" if is_hi else "Pages 16–20: Tajika Yogas, Aspects, Ithasala & Ishrafa",
+                "पृष्ठ 21–25: विंशोत्तरी दशा एवं वार्षिक मुद्धा दशा" if is_hi else "Pages 21–25: Vimshottari Dasha & Annual Mudda Dasha",
+                "पृष्ठ 26–30: करियर, नौकरी एवं व्यापार फल" if is_hi else "Pages 26–30: Career, Employment & Business",
+                "पृष्ठ 31–34: धन, आय, बचत एवं संपत्ति योग" if is_hi else "Pages 31–34: Wealth, Income, Savings & Property",
+                "पृष्ठ 35–38: विवाह, प्रेम संबंध एवं पारिवारिक सुख" if is_hi else "Pages 35–38: Marriage, Relationships & Family",
+                "पृष्ठ 39–41: शिक्षा, यात्रा एवं स्थान परिवर्तन" if is_hi else "Pages 39–41: Education, Travel & Relocation",
+                "पृष्ठ 42–44: स्वास्थ्य एवं मानसिक शांति" if is_hi else "Pages 42–44: Health & Wellbeing Tendencies",
+                "पृष्ठ 45–48: महीने-दर-महीने वार्षिक भविष्यफल (सभी 12 महीने)" if is_hi else "Pages 45–48: Month-by-Month Annual Predictions (All 12 Months)",
+                "पृष्ठ 49–50: सरल उपाय, शुभ समय एवं अंतिम सारांश" if is_hi else "Pages 49–50: Remedies, Favourable Periods & Final Summary",
+            ]
+            active_topics = YEARLY_50_PAGE_TOPICS if report_type == "yearly" else TOPICS
+
+            # Configure REST transport once (avoids Windows IPv6 gRPC 503 End of TCP stream)
+            api_key = os.getenv("GEMINI_API_KEY")
+            if api_key:
+                genai.configure(api_key=api_key, transport="rest")
+            candidate_models = ["gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+
+            async def _generate_single_topic(topic: str) -> str:
                 topic_prompt = (
                     f"You are an expert Vedic Astrologer writing a comprehensive {report_type.capitalize()} Report.\n"
+                    f"{lang_instruction}"
                     f"Today's date is {current_date_str}. Please base your predictions relative to this current date.\n"
                     f"Critically analyze the current transits (Gochar) against the native's birth chart and current Dashas.\n"
                     f"Write the section specifically for: **{topic}** {time_context}.\n"
                     f"{depth_instruction}\n"
-                    f"Use Markdown formatting with headings (e.g., `## {topic}`). Include precise astrological reasoning referencing specific transits.\n\n"
-                    f"Native's condensed chart & Transits:\n{condensed_context}"
+                    f"Use Markdown formatting with headings (e.g., `## {topic}`). Include precise astrological reasoning referencing specific transits"
+                    f"{' and Tajika Varshaphala factors (Muntha, Varsheshwara, Sahams, Mudda Dasha)' if report_type == 'yearly' else ''}.\n\n"
+                    f"Native's condensed chart & Transits:\n{condensed_context}{varshaphala_context}"
                 )
-                
-                # Yield a separator if not the first topic
-                if i > 0:
-                    yield "\n\n---\n\n"
-                
-                response = model.generate_content(topic_prompt, stream=True)
-                for chunk in response:
-                    if chunk.text:
-                        yield chunk.text
-                        await asyncio.sleep(0.01) # Small sleep to ensure event loop yields
-                        
+                for m_name in candidate_models:
+                    for attempt in range(2):
+                        try:
+                            m_inst = genai.GenerativeModel(m_name)
+                            response = await asyncio.to_thread(m_inst.generate_content, topic_prompt, stream=False)
+                            txt = getattr(response, "text", None)
+                            if txt and txt.strip():
+                                return txt
+                        except Exception as stream_err:
+                            print(f"[AI STREAM] {m_name} attempt {attempt + 1} failed for '{topic}': {stream_err}")
+                            await asyncio.sleep(1.2 * (attempt + 1))
+                return f"\n\n## {topic}\n*(Section temporarily unavailable due to high AI demand — please retry in a moment.)*\n"
+
+            # Run in parallel batches of 3 (~3x faster than sequential 1-by-1)
+            batch_size = 3
+            yielded_any = False
+            for start_idx in range(0, len(active_topics), batch_size):
+                batch = active_topics[start_idx:start_idx + batch_size]
+                results = await asyncio.gather(*[_generate_single_topic(t) for t in batch])
+                for txt in results:
+                    if yielded_any:
+                        yield "\n\n---\n\n"
+                    yield txt
+                    yielded_any = True
+                    await asyncio.sleep(0.01)
+
             yield "\n\n**Report Generation Complete.**"
             
     except Exception as e:

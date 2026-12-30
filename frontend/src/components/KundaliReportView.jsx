@@ -242,8 +242,8 @@ const KundaliReportView = ({ data }) => {
             <div className="w-36 h-36 mx-auto bg-[#ff6347] rounded-full flex items-center justify-center text-white shadow-xl border-4 border-[#ffbeb2] mb-8 print:mb-2 ring-4 ring-[#ff6347]/30">
               <span className="text-7xl font-serif">ॐ</span>
             </div>
-            <h2 className="text-3xl font-bold text-amber-600 mb-2">AstroConsult</h2>
-            <p className="text-sm font-bold text-slate-800 mb-16">www.astroconsult.com</p>
+            <h2 className="text-3xl font-bold text-amber-600 mb-2">AstroJiConsult</h2>
+            <p className="text-sm font-bold text-slate-800 mb-16">www.astrojiconsult.com</p>
             <h1 className="text-4xl md:text-5xl font-serif font-black text-amber-500 mb-20 uppercase tracking-widest">Vedic Astrology Report</h1>
             <div className="text-left max-w-lg mx-auto w-full bg-white/80 p-8 rounded-xl border border-slate-200 mb-8 shadow-sm print:bg-transparent print:border-none print:shadow-none print:break-inside-avoid">
               <div className="mb-4 text-lg">
@@ -372,7 +372,7 @@ const KundaliReportView = ({ data }) => {
       case 'ascendant': return (
         <A4Page>
           <SectionTitle>Ascendant Diagnostic & BPHS Rules Analysis</SectionTitle>
-          <AscendantAnalysis reportData={data} />
+          <AscendantAnalysis reportData={data} paragraphMode={true} />
         </A4Page>
       );
       case 'dasha_timeline': {
@@ -414,7 +414,7 @@ const KundaliReportView = ({ data }) => {
       case 'moon_sign': return (
         <A4Page>
           <SectionTitle>Moon Sign Analysis (Mind & Subconscious)</SectionTitle>
-          <MoonSignAnalysis reportData={data} />
+          <MoonSignAnalysis reportData={data} paragraphMode={true} />
         </A4Page>
       );
       case 'vimshottari_dasha': return (
@@ -3162,9 +3162,57 @@ const KundaliReportView = ({ data }) => {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
             color-adjust: exact !important;
-            box-shadow: none !important;
+            /* Luxury Double Maroon & Gold Ornamental Frame */
+            box-shadow:
+              inset 0 0 0 7mm #fff1f2,
+              inset 0 0 0 7.6mm #881337,
+              inset 0 0 0 9mm #fff1f2,
+              inset 0 0 0 9.4mm #d97706 !important;
             border: none !important;
             margin: 0 !important;
+            padding: 16mm 14mm 18mm 14mm !important;
+            position: relative !important;
+          }
+          .a4-page::after {
+            content: "✦  AstroConsult • Vedic Janma Patrika  ✦";
+            position: absolute;
+            bottom: 10.5mm;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-family: Georgia, serif;
+            font-size: 8.5pt;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: #9f1239 !important;
+            opacity: 0.7;
+          }
+          /* Refined Editorial Section Headings in PDF */
+          .section-heading {
+            color: #7c2d12 !important;
+            border-bottom: 1.5px solid #d97706 !important;
+            padding-bottom: 4px !important;
+            break-after: avoid !important;
+            page-break-after: avoid !important;
+          }
+          /* Prevent Charts, Tables, Rows & Cards from Slicing Across Pages */
+          table, svg, section, .rounded-lg, .rounded-xl, .rounded-2xl {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          thead {
+            display: table-header-group !important;
+          }
+          tr {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          table {
+            border-collapse: collapse !important;
+          }
+          th {
+            background-color: #fef3c7 !important;
+            color: #7c2d12 !important;
           }
         }
         .report-global-style :not(.section-heading):not(.section-heading *):not(button):not(button *):not(svg):not(svg *):not(select):not(option) {
@@ -3227,15 +3275,249 @@ const KundaliReportView = ({ data }) => {
               <span>🖨️</span> Export Options
             </button>
             {printDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-xl shadow-2xl z-[100] py-2 text-left flex flex-col">
+              <div className="absolute right-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-2xl z-[100] py-2 text-left flex flex-col divide-y divide-gray-100">
                 <button
                   onClick={() => {
                     setPrintDropdownOpen(false);
                     window.print();
                   }}
-                  className="px-4 py-3 text-left text-gray-700 hover:bg-indigo-50 font-bold"
+                  className="px-4 py-3 text-left text-gray-800 hover:bg-indigo-50 font-bold text-sm flex items-center gap-2 cursor-pointer"
                 >
-                  🖨️ Print / Save as PDF
+                  <span>🖨️</span> Print / Save as PDF
+                </button>
+                <button
+                  onClick={() => {
+                    setPrintDropdownOpen(false);
+                    try {
+                      const container = reportRef.current;
+                      if (!container) return;
+                      const clone = container.cloneNode(true);
+                      clone.querySelectorAll('.print\\:hidden').forEach(el => el.remove());
+
+                      // Inject Astrologer Branding Badge at top-left of Page 1 if opened from Astrologer Dashboard
+                      try {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const savedBranding = JSON.parse(localStorage.getItem('astrologerBranding') || 'null');
+                        const astroName = urlParams.get('astrologer') || savedBranding?.name || '';
+                        const astroImage = urlParams.get('astrologer_image') || savedBranding?.image || '';
+                        if (astroName) {
+                          const firstPage = clone.querySelector('.a4-page');
+                          if (firstPage) {
+                            const badge = document.createElement('div');
+                            badge.className = 'astrologer-brand-badge';
+                            badge.innerHTML = `${astroImage ? `<img src="${astroImage.replace(/"/g, '&quot;')}" alt="${astroName.replace(/"/g, '&quot;')}" class="astrologer-brand-img" />` : ''}<div class="astrologer-brand-text"><span class="astrologer-brand-label">Prepared By</span><span class="astrologer-brand-name">${astroName.replace(/</g, '&lt;')}</span></div>`;
+                            firstPage.insertBefore(badge, firstPage.firstChild);
+                          }
+                        }
+                      } catch (e) { }
+
+                      // Assign IDs to section headings for Table of Contents quick-jump
+                      const tocOptions = [];
+                      clone.querySelectorAll('h2, .section-heading').forEach((h, idx) => {
+                        const text = (h.textContent || '').trim();
+                        if (!text) return;
+                        const secId = `kundali-sec-${idx}`;
+                        h.setAttribute('id', secId);
+                        tocOptions.push(`<option value="${secId}">${text.replace(/</g, '&lt;')}</option>`);
+                      });
+
+                      const styles = Array.from(document.querySelectorAll('style'))
+                        .map(s => s.outerHTML)
+                        .join('\n');
+                      const rawName = data?.meta?.name || data?.basic_details?.name || 'Kundali';
+                      const nativeName = rawName.replace(/[^a-zA-Z0-9_-]/g, '_');
+                      const dobStr = data?.basic_details?.birth_date || data?.meta?.date || '';
+                      const tobStr = data?.basic_details?.birth_time || data?.meta?.time || '';
+
+                      const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${rawName} — Vedic Janma Patrika</title>
+  ${styles}
+  <style>
+    :root { --page-bg: #fff1f2; --outer-bg: #f8e8ea; }
+    body.theme-parchment { --page-bg: #fdf8ee; --outer-bg: #efe5d1; }
+    body.theme-ivory { --page-bg: #ffffff; --outer-bg: #eef2f6; }
+    body {
+      background-color: var(--outer-bg) !important;
+      margin: 0;
+      padding: 68px 12px 32px 12px;
+      font-family: Georgia, 'Palatino Linotype', serif;
+      transition: background-color 0.25s ease;
+    }
+    .offline-toolbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      background: linear-gradient(90deg, #4c0519, #881337, #7c2d12);
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .offline-toolbar-title { font-weight: 800; font-size: 14px; letter-spacing: 0.04em; }
+    .offline-toolbar-sub { font-size: 11px; color: #fde68a; margin-left: 8px; font-weight: 600; }
+    .offline-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .offline-select, .offline-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      cursor: pointer;
+    }
+    .offline-select option { color: #1e293b; background: #fff; }
+    .offline-btn:hover, .offline-select:hover { background: rgba(255,255,255,0.25); }
+    .a4-page {
+      background-color: var(--page-bg) !important;
+      max-width: 100% !important;
+      margin: 0 auto 24px auto !important;
+      box-shadow:
+        0 12px 32px rgba(0,0,0,0.14),
+        inset 0 0 0 6mm var(--page-bg),
+        inset 0 0 0 6.6mm #881337,
+        inset 0 0 0 8mm var(--page-bg),
+        inset 0 0 0 8.4mm #d97706 !important;
+      padding: 16mm 14mm 18mm 14mm !important;
+      border-radius: 4px;
+      position: relative;
+      box-sizing: border-box;
+    }
+    .a4-page::after {
+      content: "✦  AstroConsult • Vedic Janma Patrika  ✦";
+      position: absolute;
+      bottom: 9.5mm; left: 0; right: 0;
+      text-align: center;
+      font-size: 8.5pt;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #9f1239;
+      opacity: 0.7;
+    }
+    .astrologer-brand-badge {
+      position: absolute;
+      top: 12mm;
+      left: 12mm;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #d97706;
+      border-radius: 999px;
+      padding: 4px 12px 4px 5px;
+      box-shadow: 0 2px 8px rgba(136, 19, 55, 0.14);
+      font-family: Georgia, serif;
+    }
+    .astrologer-brand-img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid #881337;
+      flex-shrink: 0;
+    }
+    .astrologer-brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .astrologer-brand-label {
+      font-size: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9f1239;
+      font-weight: 700;
+    }
+    .astrologer-brand-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: #4c0519;
+    }
+    @media (max-width: 820px) {
+      .a4-page { width: 100% !important; min-height: auto !important; padding: 28px 18px 36px 18px !important; }
+    }
+    @media print {
+      .offline-toolbar { display: none !important; }
+      body { padding: 0 !important; background-color: var(--page-bg) !important; }
+      .a4-page { margin: 0 !important; box-shadow: inset 0 0 0 7mm var(--page-bg), inset 0 0 0 7.6mm #881337, inset 0 0 0 9mm var(--page-bg), inset 0 0 0 9.4mm #d97706 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="offline-toolbar">
+    <div>
+      <span class="offline-toolbar-title">🕉️ ${rawName} — Vedic Janma Patrika</span>
+      ${dobStr ? `<span class="offline-toolbar-sub">${dobStr}${tobStr ? ' • ' + tobStr : ''}</span>` : ''}
+    </div>
+    <div class="offline-controls">
+      <select class="offline-select" onchange="if(this.value){document.getElementById(this.value)?.scrollIntoView({behavior:'smooth',block:'start'});}">
+        <option value="">📑 Jump to Section...</option>
+        ${tocOptions.join('\n')}
+      </select>
+      <select class="offline-select" onchange="document.body.className=this.value;">
+        <option value="">🎨 Royal Rose</option>
+        <option value="theme-parchment">📜 Warm Parchment</option>
+        <option value="theme-ivory">📄 Classic Ivory</option>
+      </select>
+      <button class="offline-btn" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </div>
+  ${clone.outerHTML}
+</body>
+</html>`;
+                      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `${nativeName}_Kundali_Report.html`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    } catch (err) {
+                      console.error('HTML export failed:', err);
+                    }
+                  }}
+                  className="px-4 py-3 text-left text-gray-800 hover:bg-emerald-50 font-bold text-sm flex items-center gap-2 cursor-pointer"
+                >
+                  <span>🌐</span> Download Offline HTML (.html)
+                </button>
+                <button
+                  onClick={async () => {
+                    setPrintDropdownOpen(false);
+                    try {
+                      const target = reportRef.current?.querySelector('.a4-page') || reportRef.current;
+                      if (!target) return;
+                      const canvas = await html2canvas(target, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#fff1f2',
+                        ignoreElements: (el) => el.classList && el.classList.contains('print:hidden')
+                      });
+                      const nativeName = (data?.meta?.name || data?.basic_details?.name || 'Kundali').replace(/[^a-zA-Z0-9_-]/g, '_');
+                      const a = document.createElement('a');
+                      a.href = canvas.toDataURL('image/png');
+                      a.download = `${nativeName}_Kundali_Report.png`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                    } catch (err) {
+                      console.error('PNG export failed:', err);
+                    }
+                  }}
+                  className="px-4 py-3 text-left text-gray-800 hover:bg-amber-50 font-bold text-sm flex items-center gap-2 cursor-pointer"
+                >
+                  <span>🖼️</span> Download Image (.png)
                 </button>
               </div>
             )}

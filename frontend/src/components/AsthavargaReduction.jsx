@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import AshtakavargaChart from './AshtakavargaChart';
 
 const PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Ascendant"];
@@ -15,6 +15,7 @@ const PLANET_COLORS = {
 };
 
 export default function AsthavargaReduction({ data }) {
+  const [selectedPlanet, setSelectedPlanet] = useState("Sun");
   const reductions = data?.av_reductions;
   
   if (!reductions || Object.keys(reductions).length === 0) {
@@ -27,11 +28,7 @@ export default function AsthavargaReduction({ data }) {
   };
 
   const getHousesData = (chartDataObj) => {
-    // chartDataObj is { 0: value, 1: value, ... 11: value }
-    // house_analytics is used to map sign_index to house
-    if (!data?.av_reductions) return [];
-    
-    // We map sign index to house based on Ascendant
+    if (!data?.av_reductions || !chartDataObj) return [];
     const ascSign = data?.chart?.ascendant_sign_index || 0;
     const housesData = [];
     for (let i = 0; i < 12; i++) {
@@ -45,82 +42,141 @@ export default function AsthavargaReduction({ data }) {
     return housesData;
   };
 
-  // Group planets into chunks of 3 for printing
-  const chunkedPlanets = [];
-  for (let i = 0; i < PLANETS.length; i += 3) {
-    chunkedPlanets.push(PLANETS.slice(i, i + 3));
-  }
+  const activePlanet = reductions[selectedPlanet] ? selectedPlanet : PLANETS.find(p => reductions[p]) || "Sun";
+  const activeRes = reductions[activePlanet];
 
   return (
-    <div className="w-full max-w-7xl mx-auto bg-white p-4 md:p-8 rounded-3xl border shadow-xl font-serif">
-      {chunkedPlanets.map((chunk, chunkIndex) => (
-        <div key={chunkIndex} className={`flex flex-col gap-6 ${chunkIndex > 0 ? 'print:break-before-page print:pt-8' : ''}`}>
-          
-          <div className={`grid grid-cols-[1fr_2fr_2fr_2fr] gap-4 text-center font-bold text-red-800 text-sm md:text-base border-b-2 border-red-800 pb-2 mb-4 ${chunkIndex > 0 ? 'hidden print:grid' : ''}`}>
-            <div></div>
-            <div>Before Reduction</div>
-            <div>Trikona Reduction</div>
-            <div>Ekadhipatya Reduction</div>
-          </div>
+    <div className="h-screen max-h-full w-full overflow-hidden bg-slate-50 p-3 font-sans flex flex-col gap-2.5">
+      {/* Compact Header & Planet Selector Pills */}
+      <header className="shrink-0 bg-white rounded-xl border border-slate-200 shadow-xs px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm md:text-base font-black text-slate-900 uppercase tracking-wide leading-tight">
+            🔻 Ashtakavarga Reductions (Trikona & Ekadhipatya)
+          </h2>
+          <p className="text-[10px] text-slate-500">
+            Select any planet to inspect its 3-stage Bindu reduction and Pinda totals
+          </p>
+        </div>
 
-          {chunk.map((planet) => {
-            const res = reductions[planet];
-            if (!res) return null;
-
+        <div className="flex flex-wrap items-center gap-1">
+          {PLANETS.map((planet) => {
+            if (!reductions[planet]) return null;
+            const isSelected = activePlanet === planet;
             return (
-              <div key={planet} className="grid grid-cols-[1fr_2fr_2fr_2fr] gap-4 items-center print:break-inside-avoid">
-                {/* Info Column */}
-                <div className="border border-red-800 p-2 md:p-4 rounded h-full flex flex-col justify-between">
-                  <div>
-                    <h3 className="font-bold text-lg md:text-xl underline mb-4 text-left" style={{ color: PLANET_COLORS[planet] }}>
-                      {getPlanetNameDisplay(planet)}
-                    </h3>
-                  </div>
-                  <div className="flex flex-col gap-1 text-sm md:text-base">
-                    <div className="flex justify-between">
-                      <span>Rashi Pinda</span>
-                      <span>{res.rashi_pinda}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Graha Pinda</span>
-                      <span>{res.graha_pinda}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Sodhya Pinda</span>
-                      <span>{res.sodhya_pinda}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Before Reduction */}
-                <div className="border-2 border-blue-900 h-full p-2 flex flex-col justify-center">
-                  <AshtakavargaChart 
-                    title="" 
-                    housesData={getHousesData(res.before)} 
-                  />
-                </div>
-
-                {/* Trikona Reduction */}
-                <div className="border-2 border-blue-900 h-full p-2 flex flex-col justify-center">
-                  <AshtakavargaChart 
-                    title="" 
-                    housesData={getHousesData(res.trikona)} 
-                  />
-                </div>
-
-                {/* Ekadhipatya Reduction */}
-                <div className="border-2 border-blue-900 h-full p-2 flex flex-col justify-center">
-                  <AshtakavargaChart 
-                    title="" 
-                    housesData={getHousesData(res.ekadhipatya)} 
-                  />
-                </div>
-
-              </div>
+              <button
+                key={planet}
+                type="button"
+                onClick={() => setSelectedPlanet(planet)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer border ${
+                  isSelected
+                    ? 'bg-indigo-900 !text-white border-indigo-900 shadow-xs'
+                    : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-indigo-50'
+                }`}
+              >
+                {getPlanetNameDisplay(planet)}
+              </button>
             );
           })}
         </div>
-      ))}
+      </header>
+
+      {/* Main 3-Stage Side-by-Side Reduction Charts */}
+      {activeRes && (
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 gap-3 overflow-hidden">
+          <div className="min-h-0 h-full bg-white rounded-2xl border-2 border-indigo-200 shadow-sm p-2.5 flex flex-col overflow-hidden">
+            <div className="shrink-0 flex items-center justify-between px-1 mb-1.5">
+              <span className="text-xs font-black uppercase tracking-wider text-indigo-950">1. Before Reduction</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200" style={{ color: PLANET_COLORS[activePlanet] }}>
+                {getPlanetNameDisplay(activePlanet)}
+              </span>
+            </div>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <AshtakavargaChart title="" housesData={getHousesData(activeRes.before)} hideHeader={true} scaleText={1.15} />
+            </div>
+          </div>
+
+          <div className="min-h-0 h-full bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-2.5 flex flex-col overflow-hidden">
+            <div className="shrink-0 flex items-center justify-between px-1 mb-1.5">
+              <span className="text-xs font-black uppercase tracking-wider text-amber-950">2. Trikona Reduction</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                Trine Adjusted
+              </span>
+            </div>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <AshtakavargaChart title="" housesData={getHousesData(activeRes.trikona)} hideHeader={true} scaleText={1.15} />
+            </div>
+          </div>
+
+          <div className="min-h-0 h-full bg-white rounded-2xl border-2 border-emerald-300 shadow-sm p-2.5 flex flex-col overflow-hidden">
+            <div className="shrink-0 flex items-center justify-between px-1 mb-1.5">
+              <span className="text-xs font-black uppercase tracking-wider text-emerald-950">3. Ekadhipatya Reduction</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                Final Shodita
+              </span>
+            </div>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <AshtakavargaChart title="" housesData={getHousesData(activeRes.ekadhipatya)} hideHeader={true} scaleText={1.15} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Pinda Summary Strip */}
+      <div className="shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+        {/* Selected Planet Pinda Cards */}
+        {activeRes && (
+          <div className="lg:col-span-4 bg-indigo-950 text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+            <div>
+              <div className="text-[9px] uppercase font-bold text-indigo-300 tracking-widest">Selected Planet</div>
+              <div className="text-sm font-black uppercase">{getPlanetNameDisplay(activePlanet)}</div>
+            </div>
+            <div className="flex items-center gap-3 text-center">
+              <div>
+                <div className="text-[9px] uppercase text-indigo-300 font-bold">Rashi</div>
+                <div className="text-sm font-mono font-black">{activeRes.rashi_pinda}</div>
+              </div>
+              <div className="w-px h-6 bg-indigo-700"></div>
+              <div>
+                <div className="text-[9px] uppercase text-indigo-300 font-bold">Graha</div>
+                <div className="text-sm font-mono font-black">{activeRes.graha_pinda}</div>
+              </div>
+              <div className="w-px h-6 bg-indigo-700"></div>
+              <div>
+                <div className="text-[9px] uppercase text-amber-300 font-bold">Sodhya</div>
+                <div className="text-base font-mono font-black text-amber-300">{activeRes.sodhya_pinda}</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* All 8 Planets Sodhya Pinda Quick Strip */}
+        <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 px-3 py-2 grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+          {PLANETS.map((planet) => {
+            const res = reductions[planet];
+            if (!res) return null;
+            const isSelected = activePlanet === planet;
+            return (
+              <button
+                key={planet}
+                type="button"
+                onClick={() => setSelectedPlanet(planet)}
+                className={`p-1.5 rounded-lg border text-center transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-indigo-50 border-indigo-500 ring-1 ring-indigo-500'
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <div className="text-[10px] font-black uppercase leading-none" style={{ color: PLANET_COLORS[planet] }}>
+                  {getPlanetNameDisplay(planet).substring(0, 3)}
+                </div>
+                <div className="text-xs font-mono font-black text-slate-900 mt-1 leading-none">
+                  {res.sodhya_pinda}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

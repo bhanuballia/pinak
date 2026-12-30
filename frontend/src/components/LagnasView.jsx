@@ -14,64 +14,64 @@ const ChartWithBorders = ({ title, formattedDeg, houses, borderData, onCellClick
                 <svg className="absolute inset-0 w-full h-full z-10" viewBox="0 0 100 100" preserveAspectRatio="none">
                     {/* Outer Frame Lines */}
                     <rect x="0.5" y="0.5" width="99" height="99" fill="none" stroke="rgba(126, 126, 241, 1)" strokeWidth="0.6" />
-                    <rect x="4.5" y="4.5" width="91" height="91" fill="none" stroke="rgba(114, 114, 235, 1)" strokeWidth="0.6" />
+                    <rect x="6.5" y="6.5" width="87" height="87" fill="none" stroke="rgba(114, 114, 235, 1)" strokeWidth="0.6" />
 
                     {/* Cell Divider Lines */}
-                    <line x1="27.5" y1="0.5" x2="27.5" y2="4.5" stroke="rgba(165, 165, 253, 1)" strokeWidth="0.2" />
-                    <line x1="72.5" y1="0.5" x2="72.5" y2="4.5" stroke="rgba(159, 159, 253, 1)" strokeWidth="0.2" />
-                    <line x1="27.5" y1="95.5" x2="27.5" y2="99.5" stroke="rgba(153, 153, 251, 1)" strokeWidth="0.2" />
-                    <line x1="72.5" y1="95.5" x2="72.5" y2="99.5" stroke="rgba(155, 155, 254, 1)" strokeWidth="0.2" />
+                    <line x1="27.5" y1="0.5" x2="27.5" y2="6.5" stroke="rgba(165, 165, 253, 1)" strokeWidth="0.2" />
+                    <line x1="72.5" y1="0.5" x2="72.5" y2="6.5" stroke="rgba(159, 159, 253, 1)" strokeWidth="0.2" />
+                    <line x1="27.5" y1="93.5" x2="27.5" y2="99.5" stroke="rgba(153, 153, 251, 1)" strokeWidth="0.2" />
+                    <line x1="72.5" y1="93.5" x2="72.5" y2="99.5" stroke="rgba(155, 155, 254, 1)" strokeWidth="0.2" />
 
-                    <line x1="0.5" y1="27.5" x2="4.5" y2="27.5" stroke="rgba(148, 148, 250, 1)" strokeWidth="0.2" />
-                    <line x1="0.5" y1="72.5" x2="4.5" y2="72.5" stroke="rgba(146, 146, 251, 1)" strokeWidth="0.2" />
-                    <line x1="95.5" y1="27.5" x2="99.5" y2="27.5" stroke="rgba(147, 147, 252, 1)" strokeWidth="0.2" />
-                    <line x1="95.5" y1="72.5" x2="99.5" y2="72.5" stroke="rgba(141, 141, 241, 1)" strokeWidth="0.2" />
+                    <line x1="0.5" y1="27.5" x2="6.5" y2="27.5" stroke="rgba(148, 148, 250, 1)" strokeWidth="0.2" />
+                    <line x1="0.5" y1="72.5" x2="6.5" y2="72.5" stroke="rgba(146, 146, 251, 1)" strokeWidth="0.2" />
+                    <line x1="93.5" y1="27.5" x2="99.5" y2="27.5" stroke="rgba(147, 147, 252, 1)" strokeWidth="0.2" />
+                    <line x1="93.5" y1="72.5" x2="99.5" y2="72.5" stroke="rgba(141, 141, 241, 1)" strokeWidth="0.2" />
 
                     {/* Clickable Rectangles for the 12 Border Cells */}
                     {/* Top Row: H2 (tl), H1 (t), H12 (tr) */}
-                    <rect x="0.5" y="0.5" width="27" height="4" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.tl)} />
-                    <rect x="27.5" y="0.5" width="45" height="4" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.t)} />
-                    <rect x="72.5" y="0.5" width="27" height="4" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.tr)} />
+                    <rect x="0.5" y="0.5" width="27" height="6" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.tl)} />
+                    <rect x="27.5" y="0.5" width="45" height="6" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.t)} />
+                    <rect x="72.5" y="0.5" width="27" height="6" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.tr)} />
 
                     {/* Right Col: H11 (rt), H10 (r), H9 (rb) */}
-                    <rect x="95.5" y="0.5" width="4" height="27" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.rt)} />
-                    <rect x="95.5" y="27.5" width="4" height="45" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.r)} />
-                    <rect x="95.5" y="72.5" width="4" height="27" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.rb)} />
+                    <rect x="93.5" y="0.5" width="6" height="27" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.rt)} />
+                    <rect x="93.5" y="27.5" width="6" height="45" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.r)} />
+                    <rect x="93.5" y="72.5" width="6" height="27" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.rb)} />
 
                     {/* Bottom Row: H6 (bl), H7 (b), H8 (br) */}
-                    <rect x="0.5" y="95.5" width="27" height="4" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.bl)} />
-                    <rect x="27.5" y="95.5" width="45" height="4" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.b)} />
-                    <rect x="72.5" y="95.5" width="27" height="4" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.br)} />
+                    <rect x="0.5" y="93.5" width="27" height="6" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.bl)} />
+                    <rect x="27.5" y="93.5" width="45" height="6" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.b)} />
+                    <rect x="72.5" y="93.5" width="27" height="6" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.br)} />
 
                     {/* Left Col: H3 (lt), H4 (l), H5 (lb) */}
-                    <rect x="0.5" y="0.5" width="4" height="27" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.lt)} />
-                    <rect x="0.5" y="27.5" width="4" height="45" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.l)} />
-                    <rect x="0.5" y="72.5" width="4" height="27" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.lb)} />
+                    <rect x="0.5" y="0.5" width="6" height="27" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.lt)} />
+                    <rect x="0.5" y="27.5" width="6" height="45" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.l)} />
+                    <rect x="0.5" y="72.5" width="6" height="27" fill="transparent" className="cursor-pointer hover:fill-blue-500/20" onClick={() => onCellClick && onCellClick(title, borderData.lb)} />
 
                     {/* 12 Cusp Degree Texts in Border Cells */}
                     {/* Top Row: H2 (tl), H1 (t), H12 (tr) */}
-                    <text x="16.25" y="2.7" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" className="pointer-events-none">{borderData.tl?.shortStr || ''}</text>
-                    <text x="50" y="2.7" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" className="pointer-events-none">{borderData.t?.shortStr || ''}</text>
-                    <text x="83.75" y="2.7" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" className="pointer-events-none">{borderData.tr?.shortStr || ''}</text>
+                    <text x="16.25" y="3.7" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" className="pointer-events-none">{borderData.tl?.shortStr || ''}</text>
+                    <text x="50" y="3.7" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" className="pointer-events-none">{borderData.t?.shortStr || ''}</text>
+                    <text x="83.75" y="3.7" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" className="pointer-events-none">{borderData.tr?.shortStr || ''}</text>
 
                     {/* Right Col: H11 (rt), H10 (r), H9 (rb) */}
-                    <text x="97.3" y="16.25" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" transform="rotate(90, 97.3, 16.25)" className="pointer-events-none">{borderData.rt?.shortStr || ''}</text>
-                    <text x="97.3" y="50" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" transform="rotate(90, 97.3, 50)" className="pointer-events-none">{borderData.r?.shortStr || ''}</text>
-                    <text x="97.3" y="83.75" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" transform="rotate(90, 97.3, 83.75)" className="pointer-events-none">{borderData.rb?.shortStr || ''}</text>
+                    <text x="96.5" y="16.25" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" transform="rotate(90, 96.5, 16.25)" className="pointer-events-none">{borderData.rt?.shortStr || ''}</text>
+                    <text x="96.5" y="50" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" transform="rotate(90, 96.5, 50)" className="pointer-events-none">{borderData.r?.shortStr || ''}</text>
+                    <text x="96.5" y="83.75" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" transform="rotate(90, 96.5, 83.75)" className="pointer-events-none">{borderData.rb?.shortStr || ''}</text>
 
                     {/* Bottom Row: H6 (bl), H7 (b), H8 (br) */}
-                    <text x="16.25" y="97.3" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" className="pointer-events-none">{borderData.bl?.shortStr || ''}</text>
-                    <text x="50" y="97.3" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" className="pointer-events-none">{borderData.b?.shortStr || ''}</text>
-                    <text x="83.75" y="97.3" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" className="pointer-events-none">{borderData.br?.shortStr || ''}</text>
+                    <text x="16.25" y="96.5" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" className="pointer-events-none">{borderData.bl?.shortStr || ''}</text>
+                    <text x="50" y="96.5" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" className="pointer-events-none">{borderData.b?.shortStr || ''}</text>
+                    <text x="83.75" y="96.5" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" className="pointer-events-none">{borderData.br?.shortStr || ''}</text>
 
                     {/* Left Col: H3 (lt), H4 (l), H5 (lb) */}
-                    <text x="2.7" y="16.25" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" transform="rotate(-90, 2.7, 16.25)" className="pointer-events-none">{borderData.lt?.shortStr || ''}</text>
-                    <text x="2.7" y="50" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" transform="rotate(-90, 2.7, 50)" className="pointer-events-none">{borderData.l?.shortStr || ''}</text>
-                    <text x="2.7" y="83.75" textAnchor="middle" dominantBaseline="middle" fontSize="2.5" fill="#ec3629ff" fontWeight="medium" transform="rotate(-90, 2.7, 83.75)" className="pointer-events-none">{borderData.lb?.shortStr || ''}</text>
+                    <text x="3.5" y="16.25" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" transform="rotate(-90, 3.5, 16.25)" className="pointer-events-none">{borderData.lt?.shortStr || ''}</text>
+                    <text x="3.5" y="50" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" transform="rotate(-90, 3.5, 50)" className="pointer-events-none">{borderData.l?.shortStr || ''}</text>
+                    <text x="3.5" y="83.75" textAnchor="middle" dominantBaseline="middle" fontSize="3.0" fill="#ec3629ff" fontWeight="bold" transform="rotate(-90, 3.5, 83.75)" className="pointer-events-none">{borderData.lb?.shortStr || ''}</text>
                 </svg>
 
                 {/* Inner Chart Area */}
-                <div className="absolute inset-[4.5%] flex items-center justify-center pointer-events-auto">
+                <div className="absolute inset-[6.5%] flex items-center justify-center pointer-events-auto">
                     <ZodiacChart houses={houses} variant="legacy" defaultRect={true} scaleText={1.6} hideOuterRect={true} />
                 </div>
             </div>
@@ -181,9 +181,9 @@ export default function LagnasView({ data }) {
     };
 
     return (
-        <div className="min-h-screen w-full bg-[#fff0d6] p-2 flex flex-col font-serif overflow-y-auto gap-2 relative">
+        <div className="h-screen w-screen bg-[#fff0d6] p-1.5 flex flex-col font-serif overflow-hidden gap-1.5 relative">
             {/* Row 1: Birth Chart & Bhava Lagna */}
-            <div className="h-[300px] flex gap-2 w-full">
+            <div className="flex-1 min-h-0 flex gap-1.5 w-full overflow-hidden">
                 <div className="flex-1 h-full bg-[#fdfbf7] border-2 border-[#00008b] rounded-sm relative flex flex-col shadow-sm overflow-hidden">
                     <div className="border-b border-[#00008b] px-2 py-0 text-xl text-[#00008b] font-medium bg-white rounded-t-sm">
                         Birth Chart
@@ -211,7 +211,7 @@ export default function LagnasView({ data }) {
             </div>
 
             {/* Row 2: Hora Lagna & Ghatika Lagna */}
-            <div className="h-[300px] flex gap-2 w-full">
+            <div className="flex-1 min-h-0 flex gap-1.5 w-full overflow-hidden">
                 <div className="flex-1 h-full">
                     {!loading && specialLagnas ? (
                         <ChartWithBorders

@@ -91,7 +91,7 @@ const KalachakraViewer = () => {
       const dateStr = dt.toISOString().split("T")[0];
       const pad = n => String(n).padStart(2, "0");
       const timeStr = `${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
-      
+
       const payload = {
         date: dateStr,
         time: timeStr,
@@ -214,7 +214,7 @@ const KalachakraViewer = () => {
     INNER_NAKS.forEach((nak, i) => {
       segments.push(
         <g key={`inner-${i}`}>
-          <text x={nak.x} y={nak.y} textAnchor="middle" fontSize="14" fontWeight="bold" fill="#334155">{nak.label}</text>
+          <text x={nak.x} y={nak.y} textAnchor="middle" fontSize="16" fontWeight="bold" fill="#334155">{nak.label}</text>
           {renderPlanets(nak.name, nak.x, nak.y)}
         </g>
       );
@@ -245,7 +245,7 @@ const KalachakraViewer = () => {
       if (dir.angle === 180) textAnchor = "end";
 
       segments.push(
-        <text key={`dir-${i}`} x={dirTextX} y={dirTextY} textAnchor={textAnchor} fontWeight="bold" fontSize="12" fill="#af0707ff" alignmentBaseline="middle">
+        <text key={`dir-${i}`} x={dirTextX} y={dirTextY} textAnchor={textAnchor} fontWeight="bold" fontSize="14" fill="#af0707ff" alignmentBaseline="middle">
           {dir.desc}
         </text>
       );
@@ -277,68 +277,77 @@ const KalachakraViewer = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-2 md:p-6 font-sans flex justify-center">
-      <div className="w-full max-w-5xl bg-white shadow-xl flex flex-col print:shadow-none overflow-hidden">
+    <div className="h-screen w-screen overflow-hidden bg-gray-50 p-1.5 font-sans flex">
+      <div className="w-full h-full bg-white shadow-xl flex flex-row print:shadow-none overflow-hidden rounded-lg border border-gray-200">
 
-        {/* Header Actions */}
-        <div className="bg-white border-b border-gray-200 flex flex-col md:flex-row md:justify-between md:items-center px-6 py-4 font-sans print:hidden">
-          <div className="flex items-center text-sm text-black mb-2 md:mb-0">
-            <span className="font-bold text-slate-800 text-lg">Kalachakra (Wheel of Time)</span>
+        {/* Left Sidebar: Header Actions, Transit Control & Deha/Direction/Jiva */}
+        <div className="w-64 shrink-0 bg-white border-r border-gray-200 p-3 flex flex-col gap-3 overflow-y-auto print:hidden">
+          <div className="border-b border-gray-200 pb-2">
+            <h2 className="font-bold text-slate-900 text-base leading-tight">Kalachakra</h2>
+            <p className="text-[11px] text-slate-500 font-semibold">Wheel of Time</p>
+            {transitDateLabel && (
+              <div className="mt-1.5 text-rose-700 font-bold text-[11px] bg-rose-50 px-2 py-1 rounded border border-rose-200">
+                Transit: {transitDateLabel}
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={() => setShowTransitControl(!showTransitControl)} 
-              className={`text-sm px-4 py-2 rounded-lg border transition-colors font-semibold ${showTransitControl ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}`}
+
+          {/* Action Buttons */}
+          <div className="flex flex-col gap-1.5">
+            <button
+              onClick={() => setShowTransitControl(!showTransitControl)}
+              className={`w-full text-xs px-3 py-2 rounded-lg border transition-colors font-semibold cursor-pointer ${showTransitControl ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}`}
             >
               {showTransitControl ? 'Hide Transit Control' : 'Open Transit Control'}
             </button>
-            <button onClick={handlePrint} className="text-sm bg-blue-50 hover:bg-blue-100 text-blue-700 px-4 py-2 rounded-lg border border-blue-200 transition-colors font-semibold">
-              Print Diagram
+            <button
+              onClick={handlePrint}
+              className="w-full text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-2 rounded-lg border border-blue-200 transition-colors font-semibold cursor-pointer"
+            >
+              🖨️ Print Diagram
+            </button>
+            <button
+              onClick={() => window.close()}
+              className="w-full text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-lg border border-slate-300 font-semibold cursor-pointer"
+            >
+              ✕ Close
             </button>
           </div>
-        </div>
 
-        {showTransitControl && (
-          <div className="bg-slate-50 border-b border-gray-200 p-4 flex justify-center print:hidden">
-            <CompactTransitControl 
-              lat={locationRef.current.lat} 
-              lon={locationRef.current.lon} 
-              onTransitChange={handleTransitChange} 
-            />
-          </div>
-        )}
-
-        <div className="w-full p-8 bg-[#f8fafc] flex flex-col items-center relative">
-          
-          {transitDateLabel && (
-            <div className="text-rose-700 font-bold text-lg mb-2 bg-rose-50 px-4 py-1 rounded shadow-sm">
-               Transit Time: {transitDateLabel}
+          {showTransitControl && (
+            <div className="bg-slate-50 border border-gray-200 rounded-lg p-2">
+              <CompactTransitControl
+                lat={locationRef.current.lat}
+                lon={locationRef.current.lon}
+                onTransitChange={handleTransitChange}
+              />
             </div>
           )}
 
-          <div className="flex w-full mb-8 justify-around px-8 max-w-3xl">
-            <div className="bg-white border border-gray-200 p-4 rounded-xl text-center w-48 shadow-sm">
-              <p className="text-xs text-gray-500 uppercase font-bold tracking-widest mb-1">Deha (Body)</p>
-              <p className="text-xl font-black text-rose-700">{data.deha_sign}</p>
+          {/* Deha / Direction / Jiva Cards */}
+          <div className="flex flex-col gap-2 mt-auto pt-2 border-t border-gray-200">
+            <div className="bg-slate-50 border border-gray-200 px-3 py-2 rounded-lg text-center">
+              <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Deha (Body)</p>
+              <p className="text-base font-black text-rose-700 leading-tight mt-0.5">{data.deha_sign}</p>
             </div>
-            <div className="flex flex-col justify-center items-center">
-              <p className="text-xs font-bold text-black uppercase tracking-widest mb-1">Direction</p>
-              <p className="text-lg font-black text-indigo-700">{data.direction}</p>
+            <div className="bg-slate-50 border border-gray-200 px-3 py-2 rounded-lg text-center">
+              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Direction</p>
+              <p className="text-base font-black text-indigo-700 leading-tight mt-0.5">{data.direction}</p>
             </div>
-            <div className="bg-white border border-gray-200 p-4 rounded-xl text-center w-48 shadow-sm">
-              <p className="text-xs text-gray-500 uppercase font-bold tracking-widest mb-1">Jiva (Soul)</p>
-              <p className="text-xl font-black text-indigo-700">{data.jiva_sign}</p>
+            <div className="bg-slate-50 border border-gray-200 px-3 py-2 rounded-lg text-center">
+              <p className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Jiva (Soul)</p>
+              <p className="text-base font-black text-indigo-700 leading-tight mt-0.5">{data.jiva_sign}</p>
             </div>
           </div>
-
-          {/* SVG Diagram */}
-          <div className="relative w-full flex justify-center overflow-visible my-10">
-            <svg width="900" height="800" viewBox="0 0 800 800" style={{ backgroundColor: "hsla(0, 0%, 96%, 1.00)" }}>
-              {renderWheel()}
-            </svg>
-          </div>
-
         </div>
+
+        {/* Right Main Area: Full-Height Kalachakra SVG Diagram */}
+        <div className="flex-1 min-h-0 h-full p-2 bg-[#f8fafc] flex items-center justify-center overflow-hidden">
+          <svg viewBox="0 0 800 800" className="w-full h-full max-w-full max-h-full" style={{ backgroundColor: "hsla(0, 0%, 96%, 1.00)" }}>
+            {renderWheel()}
+          </svg>
+        </div>
+
       </div>
     </div>
   );

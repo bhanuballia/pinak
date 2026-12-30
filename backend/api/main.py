@@ -91,6 +91,7 @@ from api.routes import longevity
 from api.routes import astronomy
 from api.routes import ai_interpretation
 from api.routes import horoscope_reports
+from api.routes import tts as tts_routes
 from api.routes import kota_routes
 from api.routes import kurma_routes
 from api.routes import chaitra_routes
@@ -187,6 +188,7 @@ app.include_router(astro_router, prefix="/api")
 app.include_router(decision.router, prefix="/api", tags=["Decision"])
 app.include_router(horoscope.router, prefix="/api/horoscope", tags=["Horoscope"])
 app.include_router(horoscope_reports.router, prefix="/api/horoscope-report", tags=["Horoscope Reports"])
+app.include_router(tts_routes.router)
 app.include_router(profiles_router, prefix="/api/profiles", tags=["Profiles"])
 app.include_router(lalkitab.router, prefix="/api/lalkitab", tags=["Lal Kitab"])
 app.include_router(conjunction.router, prefix="/api/conjunction", tags=["Conjunction"])

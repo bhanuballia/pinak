@@ -748,9 +748,9 @@ export default function GocharaWheelView({ data }) {
     };
 
     return (
-        <div className={`min-h-screen w-full flex flex-col font-serif overflow-y-auto ${theme === 'Classic' ? 'bg-[#ffc0cb]' : 'bg-[#fff0d6]'}`}>
+        <div className={`h-screen w-screen flex flex-col font-serif overflow-hidden ${theme === 'Classic' ? 'bg-[#ffc0cb]' : 'bg-[#fff0d6]'}`}>
             {/* Top row: Time Control Engine */}
-            <div className="w-full p-2 flex justify-center bg-[#1a1a2e] border-b border-[#333]">
+            <div className="shrink-0 w-full px-2 py-1 flex justify-center bg-[#1a1a2e] border-b border-[#333]">
                 <CompactTransitControl
                     lat={data?.basic_details?.lat || 28.6}
                     lon={data?.basic_details?.lon || 77.2}
@@ -761,24 +761,23 @@ export default function GocharaWheelView({ data }) {
                 />
             </div>
 
-            {/* Main content */}
-            <div className="flex-1 flex p-4 w-full">
-                {/* Left: Wheel */}
-                <div className="flex-1 flex flex-col relative">
+            {/* Single-Screen Main Content (No Outer Scrolling) */}
+            <div className="flex-1 min-h-0 flex gap-2 p-2 w-full overflow-hidden">
+                {/* Left: Responsive Gochara Wheel */}
+                <div className="flex-1 min-h-0 flex flex-col items-center justify-center relative overflow-hidden [&_svg]:!max-w-full [&_svg]:!max-h-full [&_svg]:!w-auto [&_svg]:!h-full">
                     {theme === "Classic" && (
-                        <div className="absolute top-0 left-0 bg-white border-2 border-[#00008b] rounded-[15px] px-4 py-2 font-serif text-[#00008b] text-[14px] z-20 shadow-md">
-                            Inner: Birth Chart - Outer: Gochara<br />(Transits)
+                        <div className="absolute top-0 left-0 bg-white border-2 border-[#00008b] rounded-[12px] px-3 py-1 font-serif text-[#00008b] text-[12px] z-20 shadow-md">
+                            Inner: Birth Chart - Outer: Gochara (Transits)
                         </div>
                     )}
                     {renderWheel()}
                 </div>
 
-                {/* Right: Tables */}
-                <div className={`flex-1 flex flex-col max-w-[45%] ml-auto ${theme === 'Classic' ? 'gap-2' : ''}`}>
+                {/* Right: Compact Tables */}
+                <div className={`flex-1 min-h-0 flex flex-col max-w-[46%] ml-auto overflow-y-auto gap-1.5 [&_table]:!text-[11px] [&_td]:!py-0.5 [&_th]:!py-0.5`}>
                     {renderTable("Birth Chart", birthChartData)}
                     {renderTable("Gochara (Transits)", gocharaData)}
                     {renderKakshaTable()}
-
                 </div>
             </div>
         </div>

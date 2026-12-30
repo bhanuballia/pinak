@@ -30,6 +30,9 @@ import LalKitabViewer from './components/LalKitabViewer';
 import DailyPanchangViewer from './components/DailyPanchangViewer';
 import MonthlyPanchangViewer from './components/MonthlyPanchangViewer';
 import AdvancedNakshatraViewer from './components/AdvancedNakshatraViewer';
+import NavtaraWheelViewer from './components/NavtaraWheelViewer';
+import RashisNakshatrasNavamshasWheel from './components/RashisNakshatrasNavamshasWheel';
+import CompactChartViewer from './components/CompactChartViewer';
 import Prashna from './components/Prashna';
 import Chakra from './components/Chakra';
 import Remedy from './components/Remedy';
@@ -70,6 +73,7 @@ import DailySolarViewer from './components/DailySolarViewer';
 import AnnualVarshaphalaViewer from './components/AnnualVarshaphalaViewer';
 import VarshaphalaDetailsViewer from './components/VarshaphalaDetailsViewer';
 import HarshaBalaViewer from './components/HarshaBalaViewer';
+import VarshaphalaCharakModules from './components/VarshaphalaCharakModules';
 import TajikaYogasViewer from './components/TajikaYogasViewer';
 import TripatakiChakraViewer from './components/TripatakiChakraViewer';
 import KalachakraViewer from './components/KalachakraViewer';
@@ -129,6 +133,9 @@ function App() {
     const [dashaGridMode, setDashaGridMode] = useState(false);
     const [isWorksheetMode, setIsWorksheetMode] = useState(false);
     const [advancedNakshatraMode, setAdvancedNakshatraMode] = useState(false);
+    const [navtaraWheelMode, setNavtaraWheelMode] = useState(false);
+    const [rashiNakshatraWheelMode, setRashiNakshatraWheelMode] = useState(false);
+    const [compactChartMode, setCompactChartMode] = useState(false);
     const [classicLayoutMode, setClassicLayoutMode] = useState(false);
     const [classicLayout2Mode, setClassicLayout2Mode] = useState(false);
     const [classicLayout3Mode, setClassicLayout3Mode] = useState(false);
@@ -209,6 +216,7 @@ function App() {
     const [harshaBalaMode, setHarshaBalaMode] = useState(false);
     const [tajikaYogasMode, setTajikaYogasMode] = useState(false);
     const [tripatakiChakraMode, setTripatakiChakraMode] = useState(false);
+    const [charakVarshaTab, setCharakVarshaTab] = useState(null);
     const [kalachakraMode, setKalachakraMode] = useState(false);
     const [longevityMode, setLongevityMode] = useState(false);
     const [animatedTransitsMode, setAnimatedTransitsMode] = useState(false);
@@ -250,6 +258,16 @@ function App() {
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
+        const astroNameParam = params.get('astrologer');
+        const astroImgParam = params.get('astrologer_image');
+        if (astroNameParam || astroImgParam) {
+            try {
+                localStorage.setItem('astrologerBranding', JSON.stringify({
+                    name: astroNameParam || '',
+                    image: astroImgParam || ''
+                }));
+            } catch (e) { }
+        }
 
         // Define oracle categories that should trigger OracleViewer
         const categories = [
@@ -586,6 +604,12 @@ function App() {
             setLalkitabMode(true);
         } else if (params.get('advanced_nakshatra') === 'true') {
             setAdvancedNakshatraMode(true);
+        } else if (params.get('navtara_wheel') === 'true') {
+            setNavtaraWheelMode(true);
+        } else if (params.get('rashi_nakshatra_wheel') === 'true') {
+            setRashiNakshatraWheelMode(true);
+        } else if (params.get('compact_chart') === 'true') {
+            setCompactChartMode(true);
         } else if (params.get('naming') === 'true') {
             setNamingMode(true);
             const savedData = localStorage.getItem('worksheetData');
@@ -773,6 +797,12 @@ function App() {
             setTajikaYogasMode(true);
         } else if (params.get('tripataki_chakra') === 'true') {
             setTripatakiChakraMode(true);
+        } else if (params.get('panchavargiya_bala') === 'true') {
+            setCharakVarshaTab('panchavargiya');
+        } else if (params.get('varsha_sahams') === 'true') {
+            setCharakVarshaTab('sahams');
+        } else if (params.get('mudda_patyayini') === 'true') {
+            setCharakVarshaTab('dashas');
         } else if (params.get('kalachakra') === 'true') {
             setKalachakraMode(true);
         } else if (params.get('longevity') === 'true') {
@@ -1049,6 +1079,18 @@ function App() {
 
     if (advancedNakshatraMode) {
         return <AdvancedNakshatraViewer />;
+    }
+
+    if (navtaraWheelMode) {
+        return <NavtaraWheelViewer />;
+    }
+
+    if (rashiNakshatraWheelMode) {
+        return <RashisNakshatrasNavamshasWheel />;
+    }
+
+    if (compactChartMode) {
+        return <CompactChartViewer />;
     }
 
     if (namingMode) {
@@ -1527,6 +1569,9 @@ function App() {
 
     if (harshaBalaMode) {
         return <HarshaBalaViewer />;
+    }
+    if (charakVarshaTab) {
+        return <VarshaphalaCharakModules initialTab={charakVarshaTab} />;
     }
 
     if (tajikaYogasMode) {

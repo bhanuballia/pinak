@@ -41,128 +41,154 @@ export default function AyurdayaViewer({ data }) {
     if (loading) return <div className="min-h-screen flex items-center justify-center bg-slate-900 text-teal-400 font-bold animate-pulse text-2xl">Calculating Prana (Life Force)...</div>;
     if (error) return <div className="p-8 text-center text-red-500 bg-slate-900 min-h-screen">{error}</div>;
 
-    const renderGauge = () => {
-        const score = ayurdayaData.composite_score;
-        let color = 'text-green-500';
-        if (score < 40) color = 'text-red-500';
-        else if (score < 75) color = 'text-amber-500';
-        
-        return (
-            <div className="flex flex-col items-center justify-center p-8 bg-slate-800 rounded-2xl border border-slate-700 shadow-2xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-4 opacity-10 text-6xl">🧬</div>
-                <h2 className="text-xl font-bold text-slate-300 mb-6">Composite Vitality Gauge</h2>
-                
-                <div className="relative w-48 h-48 flex items-center justify-center rounded-full border-8 border-slate-700">
-                    {/* Fake gauge fill */}
-                    <div className="absolute inset-0 rounded-full border-8 border-t-teal-500 border-r-teal-500 border-b-transparent border-l-transparent" 
-                         style={{ transform: `rotate(${(score / 100) * 360 - 45}deg)`, transition: 'transform 1s ease-out' }}></div>
-                    
-                    <div className="text-center z-10">
-                        <div className={`text-5xl font-black ${color}`}>{score}</div>
-                        <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">/ 100</div>
-                    </div>
-                </div>
-                
-                <div className="mt-8 text-center">
-                    <div className="text-sm text-slate-400 uppercase tracking-widest mb-1">Vitality Band</div>
-                    <div className={`text-2xl font-bold ${color}`}>{ayurdayaData.vitality_band} Capacity</div>
-                </div>
-            </div>
-        );
-    };
+    const score = ayurdayaData.composite_score ?? 0;
+    const scoreColor = score < 40 ? 'text-rose-400' : score < 75 ? 'text-amber-400' : 'text-emerald-400';
+    const ringStroke = score < 40 ? '#fb7185' : score < 75 ? '#fbbf24' : '#34d399';
+    const radius = 64;
+    const circumference = 2 * Math.PI * radius;
+    const dashOffset = circumference - (Math.min(100, Math.max(0, score)) / 100) * circumference;
 
-    const renderJaimini = () => {
-        const j = ayurdayaData.jaimini_pairs;
-        return (
-            <div className="p-6 bg-slate-800 rounded-2xl border border-slate-700">
-                <h3 className="text-lg font-bold text-teal-400 mb-4 flex items-center gap-2">
-                    <span>⚖️</span> Jaimini Three-Pair Method
-                </h3>
-                <p className="text-sm text-slate-400 mb-6">Classical Jaimini astrology evaluates longevity based on the elemental nature (Moveable, Fixed, Dual) of three key planetary pairs.</p>
-                
-                <div className="space-y-4">
-                    <div className="flex justify-between items-center p-3 bg-slate-900 rounded-lg border border-slate-700/50">
-                        <span className="text-slate-300 font-medium">Lagna & Hora Lagna</span>
-                        <span className={`px-3 py-1 rounded text-xs font-bold ${j.lagna_and_hora === 'Long' ? 'bg-green-900/50 text-green-400' : j.lagna_and_hora === 'Short' ? 'bg-red-900/50 text-red-400' : 'bg-amber-900/50 text-amber-400'}`}>{j.lagna_and_hora}</span>
-                    </div>
-                    <div className="flex justify-between items-center p-3 bg-slate-900 rounded-lg border border-slate-700/50">
-                        <span className="text-slate-300 font-medium">Lagna Lord & 8th Lord</span>
-                        <span className={`px-3 py-1 rounded text-xs font-bold ${j.lords_1_and_8 === 'Long' ? 'bg-green-900/50 text-green-400' : j.lords_1_and_8 === 'Short' ? 'bg-red-900/50 text-red-400' : 'bg-amber-900/50 text-amber-400'}`}>{j.lords_1_and_8}</span>
-                    </div>
-                    <div className="flex justify-between items-center p-3 bg-slate-900 rounded-lg border border-slate-700/50">
-                        <span className="text-slate-300 font-medium">Moon & Saturn</span>
-                        <span className={`px-3 py-1 rounded text-xs font-bold ${j.moon_and_saturn === 'Long' ? 'bg-green-900/50 text-green-400' : j.moon_and_saturn === 'Short' ? 'bg-red-900/50 text-red-400' : 'bg-amber-900/50 text-amber-400'}`}>{j.moon_and_saturn}</span>
-                    </div>
-                </div>
-                
-                <div className="mt-6 pt-4 border-t border-slate-700">
-                    <div className="text-center">
-                        <span className="text-slate-400 text-sm">Final Consensus: </span>
-                        <span className="text-lg font-bold text-white ml-2">{j.final_consensus} Vitality</span>
-                    </div>
-                </div>
-            </div>
-        );
-    };
+    const j = ayurdayaData.jaimini_pairs || {};
+    const p = ayurdayaData.pindayu || {};
 
-    const renderPindayu = () => {
-        const p = ayurdayaData.pindayu;
-        return (
-            <div className="p-6 bg-slate-800 rounded-2xl border border-slate-700 md:col-span-2">
-                <h3 className="text-lg font-bold text-teal-400 mb-4">Pindayu Contributions (Sri Pati Method)</h3>
-                <p className="text-sm text-slate-400 mb-6">Planets grant life force points based on their distance from their point of deep debilitation. Planets in exaltation grant maximum vitality.</p>
-                
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4">
-                    {Object.entries(p.planet_contributions).map(([planet, years]) => (
-                        <div key={planet} className="bg-slate-900 p-4 rounded-xl text-center border border-slate-700/50 hover:border-teal-500/50 transition-colors">
-                            <div className="text-xs text-slate-500 uppercase tracking-widest mb-2">{planet}</div>
-                            <div className="text-xl font-bold text-slate-200">{years} <span className="text-xs text-slate-500 font-normal">pts</span></div>
-                        </div>
-                    ))}
-                </div>
-                
-                <div className="mt-6 p-4 bg-teal-900/20 border border-teal-500/30 rounded-lg flex justify-between items-center">
-                    <span className="text-teal-200 font-medium">Total Pindayu Base Score</span>
-                    <span className="text-2xl font-black text-teal-400">{p.total_pindayu_years}</span>
-                </div>
-            </div>
-        );
+    const getBadgeStyle = (val) => {
+        if (val === 'Long') return 'bg-emerald-900/50 text-emerald-300 border-emerald-500/40';
+        if (val === 'Short') return 'bg-rose-900/50 text-rose-300 border-rose-500/40';
+        return 'bg-amber-900/50 text-amber-300 border-amber-500/40';
     };
 
     return (
-        <div className="min-h-screen bg-slate-900 text-slate-200 p-6 font-sans">
-            <div className="max-w-6xl mx-auto space-y-8">
-                
-                {/* Header */}
-                <div className="border-b border-slate-800 pb-6">
-                    <h1 className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-cyan-500 mb-2">
-                        Ayurdaya (Life Force)
+        <div className="h-screen w-full overflow-hidden bg-slate-950 text-slate-200 p-3 md:p-4 font-sans flex flex-col gap-3">
+            {/* Compact Header Bar */}
+            <div className="shrink-0 bg-slate-900 rounded-xl border border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                    <h1 className="text-lg md:text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-cyan-400 leading-tight">
+                        🧬 Ayurdaya (Life Force & Vitality)
                     </h1>
-                    <p className="text-slate-400">Advanced mathematical vitality calculations combining Pindayu, Nisargayu, and Jaimini methodologies.</p>
+                    <p className="text-[11px] text-slate-400 truncate">
+                        Mathematical vitality reserves combining Pindayu, Nisargayu, and Jaimini Three-Pair methodologies.
+                    </p>
                 </div>
+                <div className="shrink-0 flex items-center gap-2">
+                    <span className="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">
+                        Score: <strong className={scoreColor}>{score}/100</strong>
+                    </span>
+                    <span className="px-3 py-1 rounded-lg bg-teal-950/70 border border-teal-500/40 text-xs font-black text-teal-300 uppercase tracking-wider">
+                        {ayurdayaData.vitality_band} Capacity
+                    </span>
+                </div>
+            </div>
 
-                {/* Disclaimer Alert */}
-                <div className="bg-amber-900/20 border-l-4 border-amber-500 p-4 rounded-r-lg">
-                    <div className="flex">
-                        <div className="flex-shrink-0">
-                            <span className="text-amber-500 text-xl">⚠️</span>
+            {/* Slim Ethical Disclaimer Strip */}
+            <div className="shrink-0 bg-amber-950/30 border-l-4 border-amber-500 px-3.5 py-2 rounded-r-lg flex items-center gap-2.5">
+                <span className="text-amber-400 text-base shrink-0">⚠️</span>
+                <p className="text-[11px] text-amber-200/85 leading-snug">
+                    <strong className="text-amber-300 uppercase tracking-wider text-[10px] mr-1">Ethical Disclaimer:</strong>
+                    Astrological longevity calculations measure <em>mathematical vitality reserves</em>, not a fatalistic lifespan. Medical science, lifestyle, and environment supersede these calculations.
+                </p>
+            </div>
+
+            {/* Main 12-Column Single-Screen Body */}
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+                {/* Left 4 Cols: SVG Composite Vitality Gauge */}
+                <div className="lg:col-span-4 min-h-0 bg-slate-900 rounded-2xl border border-slate-800 p-4 flex flex-col items-center justify-between relative overflow-hidden">
+                    <div className="absolute top-2 right-3 opacity-10 text-5xl select-none">🧬</div>
+                    <div className="w-full text-center">
+                        <h2 className="text-sm font-black uppercase tracking-wider text-teal-400">Composite Vitality Gauge</h2>
+                        <p className="text-[11px] text-slate-400 mt-0.5">Weighted Prana Index</p>
+                    </div>
+
+                    <div className="relative w-44 h-44 flex items-center justify-center my-2">
+                        <svg className="w-full h-full -rotate-90" viewBox="0 0 160 160">
+                            <circle cx="80" cy="80" r={radius} fill="none" stroke="#1e293b" strokeWidth="12" />
+                            <circle
+                                cx="80"
+                                cy="80"
+                                r={radius}
+                                fill="none"
+                                stroke={ringStroke}
+                                strokeWidth="12"
+                                strokeLinecap="round"
+                                strokeDasharray={circumference}
+                                strokeDashoffset={dashOffset}
+                                style={{ transition: 'stroke-dashoffset 0.8s ease-out' }}
+                            />
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <div className={`text-4xl font-black leading-none ${scoreColor}`}>{score}</div>
+                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">out of 100</div>
                         </div>
-                        <div className="ml-3">
-                            <h3 className="text-sm font-medium text-amber-400">Ethical Disclaimer</h3>
-                            <div className="mt-1 text-sm text-amber-200/80">
-                                <p>Astrological longevity calculations measure <em>mathematical vitality reserves</em>, not a fatalistic lifespan. Medical science, lifestyle, and environment supersede these calculations. Use this data strictly as a guide to understand baseline resilience.</p>
-                            </div>
-                        </div>
+                    </div>
+
+                    <div className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 text-center">
+                        <div className="text-[10px] text-slate-400 uppercase tracking-widest">Vitality Band</div>
+                        <div className={`text-lg font-black mt-0.5 ${scoreColor}`}>{ayurdayaData.vitality_band} Capacity</div>
                     </div>
                 </div>
 
-                {/* Main Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    {renderGauge()}
-                    {renderJaimini()}
-                    {renderPindayu()}
-                </div>
+                {/* Right 8 Cols: Jaimini Three-Pair + Pindayu Contributions */}
+                <div className="lg:col-span-8 min-h-0 flex flex-col gap-3 overflow-hidden">
+                    {/* Top Card: Jaimini Three-Pair Method */}
+                    <div className="bg-slate-900 rounded-2xl border border-slate-800 p-4 flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
+                                    <span>⚖️</span> Jaimini Three-Pair Method
+                                </h3>
+                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                    Evaluates longevity from the elemental nature (Movable, Fixed, Dual) of three classical pairs.
+                                </p>
+                            </div>
+                            <div className="px-3 py-1 rounded-lg bg-slate-950 border border-teal-500/40 text-xs">
+                                <span className="text-slate-400 mr-1.5">Consensus:</span>
+                                <strong className="text-white">{j.final_consensus} Vitality</strong>
+                            </div>
+                        </div>
 
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            {[
+                                { label: 'Lagna & Hora Lagna', value: j.lagna_and_hora },
+                                { label: 'Lagna Lord & 8th Lord', value: j.lords_1_and_8 },
+                                { label: 'Moon & Saturn', value: j.moon_and_saturn },
+                            ].map((pair) => (
+                                <div key={pair.label} className="p-3 bg-slate-950/80 rounded-xl border border-slate-800 flex flex-col justify-between gap-2">
+                                    <span className="text-xs font-semibold text-slate-300">{pair.label}</span>
+                                    <span className={`self-start px-2.5 py-0.5 rounded-md border text-xs font-black uppercase tracking-wide ${getBadgeStyle(pair.value)}`}>
+                                        {pair.value || '—'}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Bottom Card: Pindayu Contributions (Sri Pati Method) */}
+                    <div className="flex-1 min-h-0 bg-slate-900 rounded-2xl border border-slate-800 p-4 flex flex-col justify-between gap-3 overflow-y-auto">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 className="text-sm font-black uppercase tracking-wider text-teal-400">
+                                    Pindayu Contributions (Sri Pati Method)
+                                </h3>
+                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                    Life-force points granted by planets based on distance from deep debilitation (exaltation yields maximum vitality).
+                                </p>
+                            </div>
+                            <div className="px-3 py-1 rounded-lg bg-teal-950/60 border border-teal-500/40 text-xs font-bold text-teal-200">
+                                Total Base: <strong className="text-teal-300 text-sm ml-1">{p.total_pindayu_years}</strong>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                            {Object.entries(p.planet_contributions || {}).map(([planet, years]) => (
+                                <div key={planet} className="bg-slate-950/80 p-3 rounded-xl text-center border border-slate-800 hover:border-teal-500/50 transition-colors flex flex-col justify-center">
+                                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{planet}</div>
+                                    <div className="text-lg font-black text-slate-100 leading-tight">
+                                        {years} <span className="text-[10px] text-slate-500 font-normal">pts</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );

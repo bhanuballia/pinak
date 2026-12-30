@@ -42,42 +42,85 @@ const ashtakavargaData = [
 ];
 
 export default function BhavbalaView({ data, onlyTable = false }) {
+    const houses = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const maxTotal = Math.max(...bhavaBalaData.total);
+    const minTotal = Math.min(...bhavaBalaData.total);
+    const strongestHouses = houses.filter((_, i) => bhavaBalaData.total[i] === maxTotal);
+    const auspiciousSavCount = ashtakavargaData.filter(d => d.val >= 30).length;
 
-    const renderBhavaBalaTable = () => {
-        const houses = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-        return (
-            <div className="bg-[#ffffea] border border-[#005c99] rounded-sm shadow-sm font-serif text-[13px] flex flex-col w-full">
-                <div className="border-b border-[#005c99] px-2 py-0.5 text-xl text-[#005c99] font-medium rounded-t-sm bg-white" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
-                    Bhava Bala
-                </div>
-                <div className="p-2 overflow-x-auto">
-                    <table className="w-full text-center text-[#00008b]">
-                        <thead>
-                            <tr className="border-b-2 border-double border-[#005c99]">
-                                <th className="text-left font-normal px-2 pb-1">Bhava Bala</th>
-                                {houses.map(h => (
-                                    <th key={h} className="font-normal px-2 pb-1">{h}</th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td className="text-left px-2 py-0.5">Rashi</td>{bhavaBalaData.rashi.map((v, i) => <td key={i}>{v}</td>)}</tr>
-                            <tr><td className="text-left px-2 py-0.5">Degree</td>{bhavaBalaData.degree.map((v, i) => <td key={i}>{v}</td>)}</tr>
-                            <tr><td className="text-left px-2 py-0.5">From Lord</td>{bhavaBalaData.fromLord.map((v, i) => <td key={i}>{v}</td>)}</tr>
-                            <tr><td className="text-left px-2 py-0.5">Dig Bala</td>{bhavaBalaData.digBala.map((v, i) => <td key={i}>{v}</td>)}</tr>
-                            <tr><td className="text-left px-2 py-0.5">Drishti</td>{bhavaBalaData.drishti.map((v, i) => <td key={i}>{v}</td>)}</tr>
-                            <tr><td className="text-left px-2 py-0.5">Planets in</td>{bhavaBalaData.planetsIn.map((v, i) => <td key={i}>{v}</td>)}</tr>
-                            <tr><td className="text-left px-2 py-0.5 border-b border-gray-400">Day-Night</td>{bhavaBalaData.dayNight.map((v, i) => <td key={i} className="border-b border-gray-400">{v}</td>)}</tr>
-                            <tr className="font-bold">
-                                <td className="text-left px-2 py-1">Total</td>
-                                {bhavaBalaData.total.map((v, i) => <td key={i}>{v}</td>)}
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+    const renderBhavaBalaTable = () => (
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col w-full">
+            <div className="px-4 py-2 bg-indigo-950 text-white flex items-center justify-between">
+                <span className="text-xs font-black uppercase tracking-widest"> Bhava Bala (12-House Strength Matrix)</span>
+                <span className="text-[10px] text-indigo-200 font-bold uppercase">Virupas → Total Rupas</span>
             </div>
-        );
-    };
+            <div className="overflow-x-auto">
+                <table className="w-full text-center text-[12px] border-collapse">
+                    <thead>
+                        <tr className="bg-indigo-50/80 border-b border-indigo-200 text-indigo-950 font-black">
+                            <th className="text-left px-3 py-1.5 uppercase text-[10px] tracking-wider">Component</th>
+                            {houses.map(h => (
+                                <th key={h} className="px-2 py-1.5 font-black">H{h}</th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-slate-700 font-mono">
+                        <tr className="bg-slate-50/70 font-sans font-bold text-slate-900">
+                            <td className="text-left px-3 py-1 text-[14px]">Rashi</td>
+                            {bhavaBalaData.rashi.map((v, i) => <td key={i} className="px-2 py-1">{v}</td>)}
+                        </tr>
+                        <tr className="hover:bg-slate-50">
+                            <td className="text-left px-3 py-1 font-sans font-semibold text-slate-900 text-[14px]">Degree</td>
+                            {bhavaBalaData.degree.map((v, i) => <td key={i} className="px-2 py-1">{v}°</td>)}
+                        </tr>
+                        <tr className="hover:bg-slate-50">
+                            <td className="text-left px-3 py-1 font-sans font-semibold text-slate-900 text-[14px]">Bhavadhipati (Lord)</td>
+                            {bhavaBalaData.fromLord.map((v, i) => <td key={i} className="px-2 py-1">{v}</td>)}
+                        </tr>
+                        <tr className="hover:bg-slate-50">
+                            <td className="text-left px-3 py-1 font-sans font-semibold text-slate-900 text-[14px]">Bhava Dig Bala</td>
+                            {bhavaBalaData.digBala.map((v, i) => <td key={i} className="px-2 py-1">{v}</td>)}
+                        </tr>
+                        <tr className="hover:bg-slate-50">
+                            <td className="text-left px-3 py-1 font-sans font-semibold text-slate-900 text-[14px]">Bhava Drishti</td>
+                            {bhavaBalaData.drishti.map((v, i) => (
+                                <td key={i} className={`px-2 py-1 font-bold ${v > 0 ? 'text-emerald-700' : v < 0 ? 'text-rose-600' : 'text-slate-500'}`}>
+                                    {v > 0 ? `+${v}` : v}
+                                </td>
+                            ))}
+                        </tr>
+                        <tr className="hover:bg-slate-50">
+                            <td className="text-left px-3 py-1 font-sans font-semibold text-slate-900 text-[14px]">Planets In</td>
+                            {bhavaBalaData.planetsIn.map((v, i) => (
+                                <td key={i} className={`px-2 py-1 font-bold ${v > 0 ? 'text-emerald-700' : v < 0 ? 'text-rose-600' : 'text-slate-400'}`}>
+                                    {v > 0 ? `+${v}` : v}
+                                </td>
+                            ))}
+                        </tr>
+                        <tr className="hover:bg-slate-50">
+                            <td className="text-left px-3 py-1 font-sans font-semibold text-slate-900 text-[14px]">Day-Night</td>
+                            {bhavaBalaData.dayNight.map((v, i) => <td key={i} className="px-2 py-1">{v}</td>)}
+                        </tr>
+                        <tr className="bg-amber-50/80 border-t-2 border-indigo-900 font-black text-indigo-950">
+                            <td className="text-left px-3 py-1.5 font-sans uppercase text-[14px] tracking-wider">Total (Rupas)</td>
+                            {bhavaBalaData.total.map((v, i) => (
+                                <td key={i} className="px-1.5 py-1.5">
+                                    <span className={`inline-block px-2 py-0.5 rounded-md text-[14px] font-black ${v === maxTotal
+                                        ? 'bg-emerald-600 text-white'
+                                        : v === minTotal
+                                            ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                            : 'bg-white text-indigo-950 border border-indigo-200'
+                                        }`}>
+                                        {v}
+                                    </span>
+                                </td>
+                            ))}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
 
     const renderAshtakavargaChart = () => {
         const AUSPICIOUS_LINE = 30;
@@ -85,62 +128,90 @@ export default function BhavbalaView({ data, onlyTable = false }) {
         const MAX_VAL = 50;
 
         return (
-            <div className="bg-[#ffffea] border border-[#005c99] rounded-sm shadow-sm font-serif text-[13px] flex flex-col w-full h-[350px]">
-                <div className="border-b border-[#005c99] px-2 py-0.5 text-xl text-[#005c99] font-medium rounded-t-sm bg-white" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
-                    Samudaya Ashtakavarga
+            <div className="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col w-full">
+                <div className="px-4 py-2 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <span className="text-xs font-black uppercase tracking-widest"> Samudaya Ashtakavarga (SAV Bindu Distribution)</span>
+                    <div className="flex items-center gap-3 text-[10px] font-bold">
+                        <span className="flex items-center gap-1 text-indigo-300"><span className="w-2.5 h-2.5 rounded-xs bg-indigo-500 inline-block"></span>Auspicious (≥30)</span>
+                        <span className="flex items-center gap-1 text-slate-300"><span className="w-2.5 h-2.5 rounded-xs bg-slate-400 inline-block"></span>Neutral (20–29)</span>
+                        <span className="flex items-center gap-1 text-rose-300"><span className="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span>Inauspicious (&lt;20)</span>
+                    </div>
                 </div>
-                <div className="flex-1 relative m-2 border-l border-r border-[#00008b] flex flex-col justify-end pt-8">
-                    {/* Horizontal Threshold Lines */}
-                    <div className="absolute left-0 right-0 border-t border-[#00008b] z-0" style={{ bottom: `${(AUSPICIOUS_LINE / MAX_VAL) * 100}%` }}></div>
-                    <div className="absolute left-0 right-0 border-t border-[#00008b] z-0" style={{ bottom: `${(NEUTRAL_LINE / MAX_VAL) * 100}%` }}></div>
-                    <div className="absolute left-0 right-0 border-t border-[#00008b] z-0" style={{ bottom: '0%' }}></div>
 
-                    {/* Labels */}
-                    <div className="absolute left-1 text-[#00008b]" style={{ bottom: `${(AUSPICIOUS_LINE / MAX_VAL) * 100 + 3}%` }}>Auspicious</div>
-                    <div className="absolute left-1 text-[#00008b]" style={{ bottom: `${(NEUTRAL_LINE / MAX_VAL) * 100 + 1}%` }}>Neutral</div>
-                    <div className="absolute left-1 text-[#00008b]" style={{ bottom: `${(NEUTRAL_LINE / MAX_VAL) * 100 - 6}%` }}>Inauspicious</div>
+                <div className="flex-1 min-h-0 p-2.5 flex flex-col">
+                    <div className="flex-1 min-h-0 relative border-l-2 border-b-2 border-slate-300 flex items-end pt-4 px-4 gap-2">
+                        {/* Threshold Guide Lines */}
+                        <div className="absolute left-0 right-0 border-t border-dashed border-indigo-400/70 z-0" style={{ bottom: `${(AUSPICIOUS_LINE / MAX_VAL) * 100}%` }}>
+                            <span className="absolute right-1 -top-4 text-[9px] font-bold text-indigo-600 bg-white/80 px-1 rounded">30 · Auspicious</span>
+                        </div>
+                        <div className="absolute left-0 right-0 border-t border-dashed border-amber-400/70 z-0" style={{ bottom: `${(NEUTRAL_LINE / MAX_VAL) * 100}%` }}>
+                            <span className="absolute right-1 -top-4 text-[9px] font-bold text-amber-700 bg-white/80 px-1 rounded">20 · Neutral</span>
+                        </div>
 
-                    {/* Bars Container */}
-                    <div className="flex h-full items-end z-10 mx-[15%]">
                         {ashtakavargaData.map((d, i) => {
-                            let barColor = "#c0c0c0"; // Gray (Neutral)
-                            if (d.val >= AUSPICIOUS_LINE) barColor = "#8b8bff"; // Blue (Auspicious)
-                            if (d.val < NEUTRAL_LINE) barColor = "#ff4d4d"; // Red (Inauspicious)
+                            const barClass =
+                                d.val >= AUSPICIOUS_LINE
+                                    ? 'bg-gradient-to-t from-indigo-700 to-indigo-400 border-indigo-800'
+                                    : d.val < NEUTRAL_LINE
+                                        ? 'bg-gradient-to-t from-rose-700 to-rose-400 border-rose-800'
+                                        : 'bg-gradient-to-t from-slate-500 to-slate-300 border-slate-600';
 
                             return (
-                                <div key={i} className="flex-1 flex flex-col items-center">
-                                    {/* The Bar */}
+                                <div key={i} className="flex-1 h-full flex flex-col items-center justify-end z-10 min-w-0">
+                                    <span className="text-[10px] font-mono font-black text-slate-800 mb-0.5">{d.val}</span>
                                     <div
-                                        className="w-full border-t border-l border-r border-black shadow-sm"
-                                        style={{ height: `${(d.val / MAX_VAL) * 100}%`, backgroundColor: barColor, opacity: 0.9 }}
-                                    ></div>
+                                        className={`w-full max-w-[44px] rounded-t-md border-t border-l border-r shadow-xs transition-all duration-500 ${barClass}`}
+                                        style={{ height: `${(d.val / MAX_VAL) * 100}%` }}
+                                        title={`House ${d.house} (${d.sign}): ${d.val} Bindus`}
+                                    />
                                 </div>
                             );
                         })}
                     </div>
-                </div>
 
-                {/* X-Axis Labels */}
-                <div className="flex mb-2 text-[#00008b] mx-[15%] px-2">
-                    <div className="absolute left-4 flex flex-col text-left">
-                        <div>Sign</div>
-                        <div>House</div>
+                    {/* X-Axis Labels */}
+                    <div className="flex px-4 gap-2 pt-1.5 text-center">
+                        {ashtakavargaData.map((d, i) => (
+                            <div key={i} className="flex-1 min-w-0">
+                                <div className="text-[11px] font-black text-indigo-950 leading-tight">{d.sign}</div>
+                                <div className="text-[10px] font-bold text-slate-500 leading-tight">H{d.house}</div>
+                            </div>
+                        ))}
                     </div>
-                    {ashtakavargaData.map((d, i) => (
-                        <div key={i} className="flex-1 flex flex-col items-center">
-                            <div>{d.sign}</div>
-                            <div>{d.house}</div>
-                        </div>
-                    ))}
                 </div>
             </div>
         );
     };
 
+    if (onlyTable) {
+        return <div className="w-full">{renderBhavaBalaTable()}</div>;
+    }
+
     return (
-        <div className="min-h-screen w-full bg-[#fff0d6] p-2 flex flex-col gap-4 overflow-y-auto">
-            {renderBhavaBalaTable()}
-            {!onlyTable && renderAshtakavargaChart()}
+        <div className="h-screen max-h-full w-full overflow-hidden bg-slate-50 p-2.5 font-sans flex flex-col gap-2">
+            {/* Compact Header Bar */}
+            <header className="shrink-0 bg-white rounded-xl border border-slate-200 shadow-xs px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h1 className="text-base md:text-lg font-black text-slate-900 uppercase tracking-wide leading-tight">
+                        🏛️ Bhava Bala & Samudaya Ashtakavarga
+                    </h1>
+                    <p className="text-[11px] text-slate-500">
+                        12-House Strength Breakdown & Sarvashtakavarga Bindu Chart
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800">
+                        Strongest: H{strongestHouses.join(', H')} ({maxTotal} Rupa)
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800">
+                        Auspicious SAV: {auspiciousSavCount}/12 Houses
+                    </span>
+                </div>
+            </header>
+
+            {/* Top Table + Bottom Chart */}
+            <div className="shrink-0">{renderBhavaBalaTable()}</div>
+            {renderAshtakavargaChart()}
         </div>
     );
 }

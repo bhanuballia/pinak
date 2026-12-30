@@ -41,7 +41,10 @@ NATURE_ACTIVITIES = {
 }
 
 @router.get("/live")
-def get_live_nakshatra(target_datetime: Optional[str] = Query(None, description="ISO formatted datetime string (e.g. 2025-12-01T10:00:00Z)")):
+def get_live_nakshatra(
+    target_datetime: Optional[str] = Query(None, description="ISO formatted datetime string (e.g. 2025-12-01T10:00:00Z)"),
+    tz: float = Query(5.5, description="Timezone offset in hours (default IST 5.5)")
+):
     """Returns the live or historical Nakshatra position of all planets."""
     try:
         # Use provided time if any, else utcnow since Julian calculations expect UTC
@@ -169,10 +172,31 @@ def get_live_nakshatra(target_datetime: Optional[str] = Query(None, description=
                     "unfavorable_activities": activities["bad"]
                 }
             
+        # Calculate exact Enter & Exit time of the current Moon Nakshatra at jd_ut
+        moon_nakshatra_timing = {}
+        try:
+            from panchang.elements import get_nakshatra_boundaries
+            from astronomy.julian import julian_to_datetime
+            n_start_jd, n_end_jd = get_nakshatra_boundaries(jd_ut)
+            n_start_local = julian_to_datetime(n_start_jd) + datetime.timedelta(hours=tz)
+            n_end_local = julian_to_datetime(n_end_jd) + datetime.timedelta(hours=tz)
+            enter_str = n_start_local.strftime("%I:%M %p, %d %b %Y")
+            exit_str = n_end_local.strftime("%I:%M %p, %d %b %Y")
+            moon_nakshatra_timing = {
+                "enter_time": enter_str,
+                "exit_time": exit_str,
+            }
+            if moon_data:
+                moon_data["enter_time"] = enter_str
+                moon_data["exit_time"] = exit_str
+        except Exception as timing_err:
+            logger.warning(f"Could not compute live moon nakshatra boundaries: {timing_err}")
+
         return {
             "timestamp": now.strftime("%Y-%m-%d %H:%M:%S"),
             "data": results,
-            "muhurat": muhurat_info
+            "muhurat": muhurat_info,
+            "moon_nakshatra_timing": moon_nakshatra_timing,
         }
 
     except Exception as e:

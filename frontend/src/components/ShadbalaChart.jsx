@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 const PLANET_DATA = {
   "Sun": { color: "#ef4444", hindi: "Surya", min: 5.0, icon: "☀️", bg: "bg-red-50", text: "text-red-800" },
@@ -101,6 +101,8 @@ const MiniSvgChart = ({ title, data, dataKey, forceMin, forceMax, step = 10 }) =
 };
 
 const ShadbalaChart = ({ data, title, onlyRatio = false }) => {
+  const [activeTab, setActiveTab] = useState("overview"); // "overview", "breakdown", "table"
+
   if (!data || !data.planets) return <div className="p-6 text-center text-xs text-gray-400 italic font-serif">Awaiting Shad Bala Computations...</div>;
 
   const planets = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"];
@@ -108,8 +110,6 @@ const ShadbalaChart = ({ data, title, onlyRatio = false }) => {
     const pData = data.planets[p] || {};
     const config = PLANET_DATA[p];
     let total = pData.total || 0;
-
-    // The backend now returns the correctly normalized Rupa score (0..10 scale).
 
     const percent = Math.min((total / 10) * 100, 100);
     const isSufficient = total >= config.min;
@@ -135,210 +135,39 @@ const ShadbalaChart = ({ data, title, onlyRatio = false }) => {
   const greenHeightPct = (1 - avgMinFrac) * 100;
   const redHeightPct = avgMinFrac * 100;
 
-  return (
-    <div className="flex flex-col h-full bg-[#fdfbf7] font-serif overflow-hidden select-none border border-gray-300 shadow-inner">
-      <div className="w-full text-center py-2 border-b bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 border-[#94a3b8] text-[#1e293b] font-serif font-black text-[14px] uppercase italic tracking-[0.2em] shadow-sm z-10 shrink-0">
-        {title || "Shad Bala Analysis • Power Index"}
-      </div>
+  const sufficientCount = scores.filter(s => s.isSufficient).length;
+  const strongest = [...scores].sort((a, b) => b.total - a.total)[0];
 
-      <div className="flex-1 overflow-auto custom-scrollbar flex flex-col relative">
-        {!onlyRatio && (
-          <>
-            {/* Detailed List */}
-            <div className="p-2 space-y-2.5 bg-white/50">
-              {scores.map(s => (
-                <div key={s.name} className={`p-2 rounded-lg border border-gray-100 shadow-sm ${s.bg} transition-all hover:shadow-md`}>
-                  <div className="flex justify-between items-center mb-1.5 px-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm shadow-sm p-1 bg-white/80 rounded-full border border-gray-200 leading-none">{s.icon}</span>
-                      <div className="flex flex-col">
-                        <span className="text-[14px] font-black text-gray-800 uppercase tracking-tighter leading-none">{s.name}</span>
-                        <span className="text-[10px] text-black-400 italic font-serif mt-0.5 leading-none">{s.hindi}</span>
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`text-[12px] font-mono font-black ${s.isSufficient ? 'text-green-600' : 'text-amber-600'} drop-shadow-sm`}>
-                          {s.total.toFixed(2)}
-                        </span>
-                        <span className="text-[14px] font-bold text-black-400 bg-white/50 px-1 rounded">Rupa</span>
-                      </div>
-                      <span className="text-[12px] uppercase tracking-tighter text-black-400 font-bold">Req: {s.min}</span>
-                    </div>
-                  </div>
-
-                  <div className="relative h-2.5 bg-gray-200/50 rounded-full border border-gray-300/40 p-[1px] shadow-inner overflow-hidden">
-                    <div
-                      className="absolute top-0 bottom-0 w-[2px] bg-red-400/80 z-20 shadow-[0_0_2px_rgba(0,0,0,0.2)]"
-                      style={{ left: `${(s.min / 10) * 100}%` }}
-                      title={`Required Minimum: ${s.min} Rupa`}
-                    ></div>
-
-                    <div
-                      className={`h-full rounded-full transition-all duration-1000 ease-[cubic-bezier(0.23,1,0.32,1)] shadow-[inset_-2px_0_4px_rgba(255,255,255,0.4)]`}
-                      style={{
-                        width: `${s.percent}%`,
-                        backgroundColor: s.color,
-                        opacity: 0.85,
-                        backgroundImage: 'linear-gradient(90deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 100%)'
-                      }}
-                    />
-
-                    <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none"></div>
-                  </div>
-
-                  <div className="flex justify-between mt-1 px-1">
-                    <span className="text-[9.5px] font-bold text-gray-400 uppercase">Potency Index</span>
-                    <span className={`text-[10.5px] font-black uppercase ${s.isSufficient ? 'text-green-500' : 'text-amber-500'}`}>
-                      {s.isSufficient ? 'Sufficient' : 'Weak Status'}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-
-        {/* Main Strength Chart */}
-        <div className="border-t-2 border-[#94a3b8] bg-[#fdfbf7] px-3 pt-2 pb-3 mt-2">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-[10px] font-black text-[#1e293b] uppercase tracking-widest font-serif">Shad Bala • Strength Chart</span>
-            <div className="flex gap-3 ml-auto">
-              <span className="flex items-center gap-1 text-[7px] font-bold text-green-700">
-                <span className="inline-block w-2.5 h-2.5 rounded-sm bg-green-500"></span>Sufficient
-              </span>
-              <span className="flex items-center gap-1 text-[7px] font-bold text-red-700">
-                <span className="inline-block w-2.5 h-2.5 rounded-sm bg-red-500"></span>Weak
-              </span>
-            </div>
-          </div>
-
-          <div
-            className="relative w-full rounded-lg overflow-hidden border-[3px] border-pink-400 shadow-lg"
-            style={{ height: "350px" }}
-          >
-            {/* Green zone (sufficient zone) */}
-            <div
-              className="absolute left-0 right-0 top-0"
-              style={{ height: `${greenHeightPct}%`, background: "#e9f0ecff" }}
-            />
-            {/* Red zone (weak zone) */}
-            <div
-              className="absolute left-0 right-0 bottom-0"
-              style={{ height: `${redHeightPct}%`, background: "#f3ececff" }}
-            />
-            {/* White divider line at threshold */}
-            <div
-              className="absolute left-0 right-0 h-[1px] bg-white/80 z-10"
-              style={{ top: `${greenHeightPct}%` }}
-            />
-            {/* Bars */}
-            <div className="absolute inset-0 flex items-end justify-around px-3 pb-0 z-20">
-              {scores.map((s) => {
-                const barHeightPct = (s.total / maxVal) * 100;
-                const barColor = s.isSufficient
-                  ? "linear-gradient(to top, #15803d 0%, #22c55e 60%, #4ade80 100%)"
-                  : "linear-gradient(to top, #991b1b 0%, #ef4444 60%, #fca5a5 100%)";
-                const barBorder = s.isSufficient ? "#16a34a" : "#dc2626";
-                return (
-                  <div
-                    key={s.name}
-                    className="flex flex-col items-center justify-end h-full"
-                    style={{ flex: 1, minWidth: 0 }}
-                  >
-                    <div
-                      className="w-full rounded-t-sm relative group"
-                      style={{
-                        maxWidth: "52px",
-                        height: `${barHeightPct}%`,
-                        background: barColor,
-                        border: `1.5px solid ${barBorder}`,
-                        boxShadow: s.isSufficient
-                          ? "inset 0 2px 8px rgba(255,255,255,0.3), 0 2px 6px rgba(0,0,0,0.25)"
-                          : "inset 0 2px 8px rgba(255,255,255,0.2), 0 2px 6px rgba(0,0,0,0.3)"
-                      }}
-                    >
-                    </div>
-                    <div
-                      className="w-full text-center"
-                      style={{ background: "transparent", minHeight: "36px", paddingTop: "4px" }}
-                    >
-                      <div
-                        className="text-[14px] font-bold font-serif leading-tight"
-                        style={{ color: s.isSufficient ? "#020f07ff" : "#0f0606ff" }}
-                      >
-                        {ABBREV[s.name]}
-                      </div>
-                      <div
-                        className="text-[12px] font-mono font-bold leading-tight"
-                        style={{ color: s.isSufficient ? "#04130aff" : "#1b0404ff" }}
-                      >
-                        {s.total.toFixed(2)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+  if (onlyRatio) {
+    return (
+      <div className="flex flex-col h-full bg-[#fdfbf7] font-serif overflow-hidden select-none border border-gray-300 shadow-inner">
+        <div className="w-full text-center py-2 border-b bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 border-[#94a3b8] text-[#1e293b] font-serif font-black text-[13px] uppercase italic tracking-[0.15em] shadow-sm z-10 shrink-0">
+          {title || "Relative Strength Ratio (BPHS)"}
         </div>
-        </>
-        )}
-
-        {/* Relative Strength Ratio Chart (Parashara Style) */}
-        <div className={`${onlyRatio ? 'h-full flex flex-col p-4' : 'border-t-2 border-[#94a3b8] px-3 pt-3 pb-3 mt-2'} bg-[#fdfbf7]`}>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-[10px] font-black text-[#1e293b] uppercase tracking-widest font-serif">Relative Strength Ratio (BPHS)</span>
-          </div>
-
-          {/* Pure-div chart — no SVG distortion */}
-          <div className={`relative w-full border-2 border-black overflow-hidden shadow-sm ${onlyRatio ? 'flex-1' : ''}`} style={{ height: onlyRatio ? "100%" : "400px" }}>
-            {/* Background: green top half (ratio > 1.0), red bottom half (ratio < 1.0) */}
+        <div className="flex-1 flex flex-col p-3 bg-[#fdfbf7]">
+          <div className="relative w-full flex-1 border-2 border-black overflow-hidden shadow-sm">
             <div className="absolute inset-0 top-0 h-1/2 bg-[#009900]"></div>
             <div className="absolute inset-0 top-1/2 h-1/2 bg-[#ff0000]"></div>
-            {/* Midline at ratio = 1.0 (exactly 50% from top) */}
             <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-black z-10"></div>
-
-            {/* Bars container — flex row, no gap */}
-            <div className="absolute inset-0 flex flex-row items-end gap-4 mx-4">
-              {scores.map((s, i) => {
+            <div className="absolute inset-0 flex flex-row items-end gap-3 mx-3">
+              {scores.map((s) => {
                 const ratio = s.ratio_data.ratio;
                 const clampedRatio = Math.min(Math.max(ratio, 0), 2.0);
-                // height as % of container (200px = ratio 2.0)
                 const barHeightPct = (clampedRatio / 2.0) * 100;
-
                 const PLANET_TEXT_COLORS = {
-                  Sun: "#cc0000",
-                  Moon: "#333333",
-                  Mars: "#cc0000",
-                  Mercury: "#006600",
-                  Jupiter: "#cc6600",
-                  Venus: "#cc00cc",
-                  Saturn: "#0000cc",
+                  Sun: "#cc0000", Moon: "#333333", Mars: "#cc0000",
+                  Mercury: "#006600", Jupiter: "#cc6600", Venus: "#cc00cc", Saturn: "#0000cc",
                 };
-                const textColor = PLANET_TEXT_COLORS[s.name] || "#333333";
-
                 return (
                   <div
                     key={s.name}
                     className="relative flex-1 border-r border-black last:border-r-0 flex flex-col justify-end items-center"
-                    style={{
-                      height: `${barHeightPct}%`,
-                      backgroundColor: "#fffff0",
-                      borderTop: "1px solid #000",
-                    }}
+                    style={{ height: `${barHeightPct}%`, backgroundColor: "#fffff0", borderTop: "1px solid #000" }}
                   >
-                    {/* Planet abbreviation */}
-                    <span
-                      className="text-[14px] font-bold font-serif leading-none mb-0.5"
-                      style={{ color: textColor }}
-                    >
+                    <span className="text-[13px] font-bold font-serif leading-none mb-0.5" style={{ color: PLANET_TEXT_COLORS[s.name] || "#333" }}>
                       {ABBREV[s.name]}
                     </span>
-                    {/* Ratio value */}
-                    <span
-                      className="text-[12px] font-serif leading-none mb-8"
-                      style={{ color: "#111111" }}
-                    >
+                    <span className="text-[11px] font-serif leading-none mb-6 text-slate-900">
                       {ratio.toFixed(2)}
                     </span>
                   </div>
@@ -347,35 +176,234 @@ const ShadbalaChart = ({ data, title, onlyRatio = false }) => {
             </div>
           </div>
         </div>
+      </div>
+    );
+  }
 
-        {!onlyRatio && (
-          <>
-            {/* Breakdown Mini Charts */}
-            <div className="border-t-2 border-[#94a3b8] bg-[#fdfbf7] p-3 pb-6">
-              <div className="grid grid-cols-2 gap-3">
-                <MiniSvgChart title="Sthaana Bala In Rupas" data={scores} dataKey="sthana" forceMin={0} forceMax={250} step={50} />
-                <MiniSvgChart title="Dig Bala In Rupas" data={scores} dataKey="dig" forceMin={0} forceMax={60} step={10} />
-                <MiniSvgChart title="Kala Bala In Rupas" data={scores} dataKey="kala" forceMin={0} forceMax={300} step={50} />
-                <MiniSvgChart title="Cheshta Bala In Rupas" data={scores} dataKey="cheshta" forceMin={0} forceMax={60} step={10} />
-                <MiniSvgChart title="Naisargika Bala In Rupas" data={scores} dataKey="naisargika" forceMin={0} forceMax={60} step={10} />
-                <MiniSvgChart title="Drik Bala In Rupas" data={scores} dataKey="drik" forceMin={-60} forceMax={60} step={20} />
+  return (
+    <div className="flex flex-col h-full bg-slate-50 font-sans overflow-hidden select-none border border-slate-200 rounded-2xl shadow-md">
+      {/* Compact Header + Tabs */}
+      <div className="shrink-0 bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-sm md:text-base font-black text-slate-900 uppercase tracking-wide">
+            ⚡ {title || "Shad Bala Analysis • Power Index"}
+          </h2>
+          <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-black uppercase">
+            Sufficient: {sufficientCount}/7
+          </span>
+          {strongest && (
+            <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-black uppercase">
+              Strongest: {strongest.icon} {strongest.name} ({strongest.total.toFixed(2)})
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {[
+            { id: "overview", label: "📊 Strength & Ratio" },
+            { id: "breakdown", label: "🔬 6-Fold Breakdown" },
+            { id: "table", label: "📋 Matrix Table" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-black uppercase tracking-wide transition-all cursor-pointer ${
+                activeTab === tab.id
+                  ? "bg-indigo-900 !text-white shadow-xs"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3">
+        {activeTab === "overview" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 h-full">
+            {/* Left 5 Cols: Compact 7-Planet Potency Cards */}
+            <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-2.5 flex flex-col gap-2">
+              {scores.map(s => (
+                <div key={s.name} className={`p-2 rounded-lg border border-slate-200/80 ${s.bg}`}>
+                  <div className="flex justify-between items-center mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs p-1 bg-white/90 rounded-full border border-slate-200 leading-none">{s.icon}</span>
+                      <div>
+                        <span className="text-xs font-black text-slate-900 uppercase">{s.name}</span>
+                        <span className="text-[10px] text-slate-500 italic ml-1.5">{s.hindi}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-xs font-mono font-black ${s.isSufficient ? 'text-emerald-700' : 'text-rose-600'}`}>
+                        {s.total.toFixed(2)} <span className="text-[10px] font-sans text-slate-500">/ {s.min}</span>
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${s.isSufficient ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                        {s.isSufficient ? 'Strong' : 'Weak'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="relative h-2 bg-slate-200/70 rounded-full overflow-hidden">
+                    <div
+                      className="absolute top-0 bottom-0 w-[2px] bg-red-500 z-20"
+                      style={{ left: `${(s.min / 10) * 100}%` }}
+                      title={`Required Minimum: ${s.min} Rupa`}
+                    />
+                    <div
+                      className="h-full rounded-full transition-all duration-700"
+                      style={{ width: `${s.percent}%`, backgroundColor: s.color, opacity: 0.88 }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Right 7 Cols: Strength Bar Chart + BPHS Relative Ratio */}
+            <div className="lg:col-span-7 flex flex-col gap-3">
+              {/* Strength Chart */}
+              <div className="bg-white rounded-xl border border-slate-200 p-3 flex-1 flex flex-col">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider">Shad Bala • Rupa Strength Chart</span>
+                  <div className="flex gap-3">
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                      <span className="inline-block w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>Sufficient
+                    </span>
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-rose-700">
+                      <span className="inline-block w-2.5 h-2.5 rounded-xs bg-rose-500"></span>Weak
+                    </span>
+                  </div>
+                </div>
+                <div className="relative w-full rounded-lg overflow-hidden border-2 border-indigo-200 flex-1 min-h-[190px]">
+                  <div className="absolute left-0 right-0 top-0" style={{ height: `${greenHeightPct}%`, background: "#ecfdf5" }} />
+                  <div className="absolute left-0 right-0 bottom-0" style={{ height: `${redHeightPct}%`, background: "#fef2f2" }} />
+                  <div className="absolute left-0 right-0 h-[1.5px] bg-slate-400/70 z-10" style={{ top: `${greenHeightPct}%` }} />
+                  <div className="absolute inset-0 flex items-end justify-around px-3 z-20">
+                    {scores.map((s) => {
+                      const barHeightPct = (s.total / maxVal) * 100;
+                      const barColor = s.isSufficient
+                        ? "linear-gradient(to top, #15803d 0%, #22c55e 65%, #4ade80 100%)"
+                        : "linear-gradient(to top, #991b1b 0%, #ef4444 65%, #fca5a5 100%)";
+                      return (
+                        <div key={s.name} className="flex flex-col items-center justify-end h-full flex-1 min-w-0">
+                          <div
+                            className="w-full rounded-t-md"
+                            style={{ maxWidth: "42px", height: `${barHeightPct}%`, background: barColor, border: `1px solid ${s.isSufficient ? "#16a34a" : "#dc2626"}` }}
+                          />
+                          <div className="text-center pt-1 pb-0.5">
+                            <div className="text-[11px] font-black text-slate-900 leading-none">{ABBREV[s.name]}</div>
+                            <div className="text-[10px] font-mono font-bold text-slate-700 leading-tight">{s.total.toFixed(1)}</div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Relative Strength Ratio (BPHS) */}
+              <div className="bg-white rounded-xl border border-slate-200 p-3 flex-1 flex flex-col">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-black text-slate-800 uppercase tracking-wider">Relative Strength Ratio (BPHS • 1.00 = Threshold)</span>
+                </div>
+                <div className="relative w-full border-2 border-slate-900 rounded-lg overflow-hidden flex-1 min-h-[180px]">
+                  <div className="absolute inset-0 top-0 h-1/2 bg-[#009900]"></div>
+                  <div className="absolute inset-0 top-1/2 h-1/2 bg-[#ff0000]"></div>
+                  <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-black z-10"></div>
+                  <div className="absolute inset-0 flex flex-row items-end gap-3 mx-3">
+                    {scores.map((s) => {
+                      const ratio = s.ratio_data.ratio;
+                      const clampedRatio = Math.min(Math.max(ratio, 0), 2.0);
+                      const barHeightPct = (clampedRatio / 2.0) * 100;
+                      const PLANET_TEXT_COLORS = {
+                        Sun: "#cc0000", Moon: "#333333", Mars: "#cc0000",
+                        Mercury: "#006600", Jupiter: "#cc6600", Venus: "#cc00cc", Saturn: "#0000cc",
+                      };
+                      return (
+                        <div
+                          key={s.name}
+                          className="relative flex-1 border-r border-black last:border-r-0 flex flex-col justify-end items-center"
+                          style={{ height: `${barHeightPct}%`, backgroundColor: "#fffff0", borderTop: "1px solid #000" }}
+                        >
+                          <span className="text-[11px] font-black font-serif leading-none mb-0.5" style={{ color: PLANET_TEXT_COLORS[s.name] || "#333" }}>
+                            {ABBREV[s.name]}
+                          </span>
+                          <span className="text-[10px] font-mono font-bold leading-none mb-2 text-slate-900">
+                            {ratio.toFixed(2)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
-          </>
+          </div>
+        )}
+
+        {activeTab === "breakdown" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="bg-white rounded-xl border border-slate-200 p-2"><MiniSvgChart title="Sthaana Bala (Virupas)" data={scores} dataKey="sthana" forceMin={0} forceMax={250} step={50} /></div>
+            <div className="bg-white rounded-xl border border-slate-200 p-2"><MiniSvgChart title="Dig Bala (Virupas)" data={scores} dataKey="dig" forceMin={0} forceMax={60} step={10} /></div>
+            <div className="bg-white rounded-xl border border-slate-200 p-2"><MiniSvgChart title="Kala Bala (Virupas)" data={scores} dataKey="kala" forceMin={0} forceMax={300} step={50} /></div>
+            <div className="bg-white rounded-xl border border-slate-200 p-2"><MiniSvgChart title="Cheshta Bala (Virupas)" data={scores} dataKey="cheshta" forceMin={0} forceMax={60} step={10} /></div>
+            <div className="bg-white rounded-xl border border-slate-200 p-2"><MiniSvgChart title="Naisargika Bala (Virupas)" data={scores} dataKey="naisargika" forceMin={0} forceMax={60} step={10} /></div>
+            <div className="bg-white rounded-xl border border-slate-200 p-2"><MiniSvgChart title="Drik Bala (Virupas)" data={scores} dataKey="drik" forceMin={-60} forceMax={60} step={20} /></div>
+          </div>
+        )}
+
+        {activeTab === "table" && (
+          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-indigo-950 text-white text-[10px] uppercase tracking-wider">
+                  <th className="py-2.5 px-3">Planet</th>
+                  <th className="py-2.5 px-2 text-right">Sthaana</th>
+                  <th className="py-2.5 px-2 text-right">Dig</th>
+                  <th className="py-2.5 px-2 text-right">Kala</th>
+                  <th className="py-2.5 px-2 text-right">Cheshta</th>
+                  <th className="py-2.5 px-2 text-right">Naisargika</th>
+                  <th className="py-2.5 px-2 text-right">Drik</th>
+                  <th className="py-2.5 px-3 text-right">Total (Rupa)</th>
+                  <th className="py-2.5 px-2 text-right">Req.</th>
+                  <th className="py-2.5 px-2 text-right">Ratio</th>
+                  <th className="py-2.5 px-3 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {scores.map((s) => (
+                  <tr key={s.name} className="hover:bg-slate-50">
+                    <td className="py-2 px-3 font-black text-slate-900 whitespace-nowrap">{s.icon} {s.name}</td>
+                    <td className="py-2 px-2 text-right font-mono">{s.sthana.toFixed(1)}</td>
+                    <td className="py-2 px-2 text-right font-mono">{s.dig.toFixed(1)}</td>
+                    <td className="py-2 px-2 text-right font-mono">{s.kala.toFixed(1)}</td>
+                    <td className="py-2 px-2 text-right font-mono">{s.cheshta.toFixed(1)}</td>
+                    <td className="py-2 px-2 text-right font-mono">{s.naisargika.toFixed(1)}</td>
+                    <td className="py-2 px-2 text-right font-mono">{s.drik.toFixed(1)}</td>
+                    <td className="py-2 px-3 text-right font-mono font-black text-indigo-900">{s.total.toFixed(2)}</td>
+                    <td className="py-2 px-2 text-right font-mono text-slate-500">{s.min.toFixed(1)}</td>
+                    <td className="py-2 px-2 text-right font-mono font-bold">{s.ratio_data.ratio.toFixed(2)}</td>
+                    <td className="py-2 px-3 text-center">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${s.isSufficient ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                        {s.isSufficient ? 'Sufficient' : 'Weak'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
-      {!onlyRatio && (
-        <div className="p-2 bg-[#f8fafc] border-t border-gray-200 shrink-0">
-          <div className="flex items-center gap-1 mb-1">
-            <div className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></div>
-            <span className="text-[7px] font-black text-red-800 uppercase tracking-widest leading-none">Vedic Threshold Indicator</span>
-          </div>
-          <p className="text-[7.5px] text-gray-500 font-serif leading-tight text-justify">
-            Shad Bala represents the mathematical aggregate strength of planets across six distinct dimensions. A score above the <b className="text-red-700">threshold</b> signifies a planet's ability to manifest its results fully during its dasha periods. Component breakdowns are displayed in classical Virupas.
-          </p>
-        </div>
-      )}
+      {/* Slim Footer Note */}
+      <div className="px-3 py-1.5 bg-white border-t border-slate-200 shrink-0 flex items-center gap-2 text-[10px] text-slate-500">
+        <span className="w-1.5 h-1.5 bg-red-500 rounded-full shrink-0"></span>
+        <span>
+          <strong className="text-slate-700 uppercase">Vedic Threshold:</strong> Planets above their minimum Rupa threshold (Ratio ≥ 1.00) fully manifest their results during Dasha periods.
+        </span>
+      </div>
     </div>
   );
 };

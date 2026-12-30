@@ -204,71 +204,72 @@ export default function SudarshanChakraViewer({ birthData: propBirthData }) {
         const { spokes, textLabels } = renderRingSectors();
 
         return (
-            <div className="w-full max-w-5xl mx-auto bg-[#ffc0cb] p-4 sm:p-6 rounded-2xl font-serif">
+            <div className="w-full h-full max-w-5xl mx-auto bg-[#ffc0cb] p-1 flex flex-col font-serif overflow-hidden">
                 {/* Top Outer Card Container */}
-                <div className="bg-[#ffffe6] border-2 border-[#3b82f6] rounded-2xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
-                    {/* Header Banner Button */}
-                    <div className="border-2 border-[#1d4ed8] rounded-full px-6 py-1.5 inline-block bg-white shadow-sm mb-6">
-                        <h2 className="text-xl sm:text-2xl font-serif font-black text-slate-900 tracking-wide">
-                            Sudarshan Chakra
-                        </h2>
-
+                <div className="flex-1 min-h-0 bg-[#ffffe6] border-2 border-[#3b82f6] rounded-2xl p-2 sm:p-3 shadow-md flex flex-col overflow-hidden">
+                    {/* Compact Header Row */}
+                    <div className="shrink-0 flex items-center justify-between gap-2 mb-1">
+                        <div className="border-2 border-[#1d4ed8] rounded-full px-4 py-0.5 inline-block bg-white shadow-2xs">
+                            <h2 className="text-base sm:text-lg font-serif font-black text-slate-900 tracking-wide leading-tight">
+                                Sudarshan Chakra
+                            </h2>
+                        </div>
+                        {report && (
+                            <button
+                                onClick={() => setIsAnalysisOpen(true)}
+                                className="bg-amber-600 hover:bg-amber-700 text-xs sm:text-sm text-white font-bold py-1 px-4 rounded-lg shadow-sm transition-colors cursor-pointer"
+                            >
+                                Analysis
+                            </button>
+                        )}
                     </div>
 
+                    {/* Responsive Circular Chart Container (1:1 square so HTML planet labels align with SVG rings) */}
+                    <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+                        <div className="relative aspect-square h-full max-h-full max-w-full">
+                            <svg className="absolute inset-0 w-full h-full" viewBox="0 0 600 600">
+                                {/* Inner Ring (Lagna): r = 90 */}
+                                <circle cx="300" cy="300" r="90" fill="#ffffe6" stroke="#1e3a8a" strokeWidth="1" />
+                                {/* Ring 2 (Chandra): r = 150 */}
+                                <circle cx="300" cy="300" r="150" fill="none" stroke="#1e3a8a" strokeWidth="1" />
+                                {/* Ring 3 (Surya): r = 210 */}
+                                <circle cx="300" cy="300" r="210" fill="none" stroke="#1e3a8a" strokeWidth="1" />
+                                {/* Outer Circle: r = 270 */}
+                                <circle cx="300" cy="300" r="270" fill="none" stroke="#1e3a8a" strokeWidth="1.5" />
 
-                    {report && (
-                        <button
-                            onClick={() => setIsAnalysisOpen(true)}
-                            className="bg-amber-600 hover:bg-amber-700 text-[16px] text-white font-bold py-2 px-6 rounded-xl shadow-md transition-colors"
-                        >
-                            Analysis
-                        </button>
-                    )}
+                                {/* 12 Radial Sector Spokes */}
+                                {spokes}
+                            </svg>
 
-                    {/* Circular Chart Container */}
-                    <div className="relative w-full aspect-square max-w-[580px] mx-auto my-4">
-                        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 600 600">
-                            {/* Inner Ring (Lagna): r = 90 */}
-                            <circle cx="300" cy="300" r="90" fill="#ffffe6" stroke="#1e3a8a" strokeWidth="1" />
-                            {/* Ring 2 (Chandra): r = 150 */}
-                            <circle cx="300" cy="300" r="150" fill="none" stroke="#1e3a8a" strokeWidth="1" />
-                            {/* Ring 3 (Surya): r = 210 */}
-                            <circle cx="300" cy="300" r="210" fill="none" stroke="#1e3a8a" strokeWidth="1" />
-                            {/* Outer Circle: r = 270 */}
-                            <circle cx="300" cy="300" r="270" fill="none" stroke="#1e3a8a" strokeWidth="1.5" />
+                            {/* Sector Text Overlay Labels */}
+                            {textLabels.map((lbl) => (
+                                <React.Fragment key={lbl.house}>
+                                    {/* Ring 1: Inner (Lagna) */}
+                                    <div
+                                        className="absolute transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center text-center w-[65px]"
+                                        style={{ left: `${(lbl.inner.x / 600) * 100}%`, top: `${(lbl.inner.y / 600) * 100}%` }}
+                                    >
+                                        {renderSectorCell(lbl.inner.sign, lbl.inner.planets, 'text-[12px]')}
+                                    </div>
 
-                            {/* 12 Radial Sector Spokes */}
-                            {spokes}
-                        </svg>
+                                    {/* Ring 2: Middle (Chandra) */}
+                                    <div
+                                        className="absolute transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center text-center w-[75px]"
+                                        style={{ left: `${(lbl.middle.x / 600) * 100}%`, top: `${(lbl.middle.y / 600) * 100}%` }}
+                                    >
+                                        {renderSectorCell(lbl.middle.sign, lbl.middle.planets, 'text-[13px]')}
+                                    </div>
 
-                        {/* Sector Text Overlay Labels */}
-                        {textLabels.map((lbl) => (
-                            <React.Fragment key={lbl.house}>
-                                {/* Ring 1: Inner (Lagna) */}
-                                <div
-                                    className="absolute transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center text-center w-[65px]"
-                                    style={{ left: `${(lbl.inner.x / 600) * 100}%`, top: `${(lbl.inner.y / 600) * 100}%` }}
-                                >
-                                    {renderSectorCell(lbl.inner.sign, lbl.inner.planets, 'text-[12px]')}
-                                </div>
-
-                                {/* Ring 2: Middle (Chandra) */}
-                                <div
-                                    className="absolute transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center text-center w-[75px]"
-                                    style={{ left: `${(lbl.middle.x / 600) * 100}%`, top: `${(lbl.middle.y / 600) * 100}%` }}
-                                >
-                                    {renderSectorCell(lbl.middle.sign, lbl.middle.planets, 'text-[13px]')}
-                                </div>
-
-                                {/* Ring 3: Outer (Surya) */}
-                                <div
-                                    className="absolute transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center text-center w-[85px]"
-                                    style={{ left: `${(lbl.outer.x / 600) * 100}%`, top: `${(lbl.outer.y / 600) * 100}%` }}
-                                >
-                                    {renderSectorCell(lbl.outer.sign, lbl.outer.planets, 'text-[14px]')}
-                                </div>
-                            </React.Fragment>
-                        ))}
+                                    {/* Ring 3: Outer (Surya) */}
+                                    <div
+                                        className="absolute transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center text-center w-[85px]"
+                                        style={{ left: `${(lbl.outer.x / 600) * 100}%`, top: `${(lbl.outer.y / 600) * 100}%` }}
+                                    >
+                                        {renderSectorCell(lbl.outer.sign, lbl.outer.planets, 'text-[14px]')}
+                                    </div>
+                                </React.Fragment>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
@@ -290,73 +291,121 @@ export default function SudarshanChakraViewer({ birthData: propBirthData }) {
         "Sagittarius": 9, "Capricorn": 10, "Aquarius": 11, "Pisces": 12
     };
 
-    // Helper for rendering individual chart boxes
+    // Helper for rendering individual North Indian diamond chart boxes
     const renderSingleChart = (title, icon, colorTheme, refData) => {
+        const HOUSE_CENTERS = {
+            1: { x: 180, y: 92, signX: 180, signY: 162 },
+            2: { x: 90, y: 40, signX: 90, signY: 74 },
+            3: { x: 40, y: 90, signX: 74, signY: 90 },
+            4: { x: 92, y: 180, signX: 162, signY: 180 },
+            5: { x: 40, y: 270, signX: 74, signY: 270 },
+            6: { x: 90, y: 320, signX: 90, signY: 286 },
+            7: { x: 180, y: 268, signX: 180, signY: 198 },
+            8: { x: 270, y: 320, signX: 270, signY: 286 },
+            9: { x: 320, y: 270, signX: 286, signY: 270 },
+            10: { x: 268, y: 180, signX: 198, signY: 180 },
+            11: { x: 320, y: 90, signX: 286, signY: 90 },
+            12: { x: 270, y: 40, signX: 270, signY: 74 },
+        };
+        const P_ABBR = {
+            Sun: 'Su', Moon: 'Mo', Mars: 'Ma', Mercury: 'Me',
+            Jupiter: 'Ju', Venus: 'Ve', Saturn: 'Sa', Rahu: 'Ra', Ketu: 'Ke',
+        };
+        const P_COLORS = {
+            Sun: '#dc2626', Moon: '#2563eb', Mars: '#b91c1c', Mercury: '#15803d',
+            Jupiter: '#b45309', Venus: '#db2777', Saturn: '#1e293b', Rahu: '#6d28d9', Ketu: '#7c2d12',
+        };
+
         return (
-            <div className={`p-5 rounded-2xl border ${colorTheme.border} ${colorTheme.bg} shadow-2xl backdrop-blur-md`}>
-                <div className="flex items-center justify-between mb-4 border-b border-slate-700/60 pb-3">
-                    <h3 className={`text-lg font-bold flex items-center gap-2 ${colorTheme.titleText}`}>
+            <div className={`h-full min-h-0 p-3 rounded-2xl border-2 ${colorTheme.border} bg-white shadow-md flex flex-col overflow-hidden`}>
+                <div className="shrink-0 flex items-center justify-between gap-2 mb-2 border-b border-slate-200 pb-2">
+                    <h3 className={`text-sm sm:text-base font-black flex items-center gap-1.5 ${colorTheme.titleText} truncate`}>
                         {icon} {title}
                     </h3>
-                    <span className={`px-3 py-1 text-xs font-black rounded-full border ${colorTheme.badge}`}>
-                        1st House: {refData.sign}
+                    <span className={`px-2.5 py-0.5 text-[11px] font-black rounded-full border shrink-0 ${colorTheme.badge}`}>
+                        1st: {refData.sign}
                     </span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {refData.houses.map((h) => (
-                        <div
-                            key={h.house}
-                            className={`p-3 rounded-xl border transition-all ${h.planets.length > 0
-                                ? `${colorTheme.activeHouseBg} ${colorTheme.activeHouseBorder}`
-                                : 'bg-slate-900/10 border-slate-800/80'
-                                }`}
-                        >
-                            <div className="flex items-center justify-between text-xs mb-1">
-                                <span className="font-bold text-orange-900">H{h.house}</span>
-                                <span className="text-[16px] font-semibold text-orange-900">{h.sign_name}</span>
-                            </div>
-                            {h.planets.length > 0 ? (
-                                <div className="flex flex-wrap gap-1 mt-1">
-                                    {h.planets.map((p, idx) => (
-                                        <span
-                                            key={idx}
-                                            className={`text-xs px-2 py-0.5 rounded font-bold shadow-sm ${colorTheme.planetTag}`}
-                                        >
-                                            {p.name}
-                                            {p.is_retrograde ? ' (R)' : ''}
-                                        </span>
-                                    ))}
-                                </div>
-                            ) : (
-                                <span className="text-[16px] text-stone-900 italic">Empty</span>
-                            )}
-                        </div>
-                    ))}
+                <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden bg-[#ffffe6] rounded-xl border border-amber-300/70 p-1">
+                    <svg viewBox="0 0 360 360" className="w-full h-full max-w-full max-h-full">
+                        {/* Outer Border & North Indian Diamond Lines */}
+                        <rect x="4" y="4" width="352" height="352" fill="#ffffe6" stroke="#1e3a8a" strokeWidth="2.5" />
+                        <line x1="4" y1="4" x2="356" y2="356" stroke="#1e3a8a" strokeWidth="1.5" />
+                        <line x1="356" y1="4" x2="4" y2="356" stroke="#1e3a8a" strokeWidth="1.5" />
+                        <polygon points="180,4 356,180 180,356 4,180" fill="none" stroke="#1e3a8a" strokeWidth="1.8" />
+
+                        {(refData.houses || []).map((h) => {
+                            const c = HOUSE_CENTERS[h.house];
+                            if (!c) return null;
+                            const signNum = ZODIAC_NAMES_INDEX[h.sign_name] || h.house;
+                            const plist = h.planets || [];
+                            return (
+                                <g key={h.house}>
+                                    <text
+                                        x={c.signX}
+                                        y={c.signY}
+                                        textAnchor="middle"
+                                        dominantBaseline="central"
+                                        fill="#92400e"
+                                        fontSize="13"
+                                        fontWeight="800"
+                                    >
+                                        {signNum}
+                                    </text>
+                                    {plist.map((p, pIdx) => {
+                                        const row = Math.floor(pIdx / 2);
+                                        const col = pIdx % 2;
+                                        const countInRow = Math.min(2, plist.length - row * 2);
+                                        const dx = countInRow === 2 ? (col === 0 ? -18 : 18) : 0;
+                                        const totalRows = Math.ceil(plist.length / 2);
+                                        const dy = (row - (totalRows - 1) / 2) * 18;
+                                        const abbr = P_ABBR[p.name] || p.name?.slice(0, 2);
+                                        return (
+                                            <text
+                                                key={`${p.name}-${pIdx}`}
+                                                x={c.x + dx}
+                                                y={c.y + dy}
+                                                textAnchor="middle"
+                                                dominantBaseline="central"
+                                                fill={P_COLORS[p.name] || '#0f172a'}
+                                                fontSize="15.5"
+                                                fontWeight="900"
+                                            >
+                                                {abbr}{p.is_retrograde ? '*' : ''}
+                                            </text>
+                                        );
+                                    })}
+                                </g>
+                            );
+                        })}
+                    </svg>
                 </div>
             </div>
         );
     };
 
     return (
-        <div className="min-h-screen bg-[#ffc0cb] text-slate-900 p-4 md:p-8 font-sans">
-            {/* Header Navigation */}
-            <div className="max-w-7xl mx-auto mb-6 bg-white border border-pink-300 p-6 rounded-3xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl md:text-3xl font-black text-blue-900 flex items-center gap-3">
-                        <Layers className="w-8 h-8 text-blue-700" />
-                        Sudarshan Chakra (सुदर्शन चक्र)
-                    </h1>
-                    <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-                        3-in-1 Concentric Circular Sudarshan Wheel (Inner: Lagna, Middle: Chandra, Outer: Surya).
-                    </p>
+        <div className="h-screen w-screen overflow-hidden bg-[#ffc0cb] text-slate-900 p-2 font-sans flex flex-col gap-2">
+            {/* Compact Header Navigation */}
+            <div className="shrink-0 max-w-7xl w-full mx-auto bg-white border border-pink-300 px-4 py-2 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                    <Layers className="w-6 h-6 text-blue-700 shrink-0" />
+                    <div>
+                        <h1 className="text-lg md:text-xl font-black text-blue-900 leading-none">
+                            Sudarshan Chakra (सुदर्शन चक्र)
+                        </h1>
+                        <p className="text-[11px] text-slate-600 hidden sm:block">
+                            3-in-1 Concentric Wheel (Inner: Lagna, Middle: Chandra, Outer: Surya)
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-300">
+                <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-300">
                     <button
                         onClick={() => setActiveTab('circular')}
-                        className={`px-4 py-2 text-xs font-bold rounded-xl transition-all ${activeTab === 'circular'
-                            ? 'bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-lg font-black'
+                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${activeTab === 'circular'
+                            ? 'bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-sm font-black'
                             : 'text-slate-700 hover:text-blue-900 hover:bg-slate-200'
                             }`}
                     >
@@ -364,8 +413,8 @@ export default function SudarshanChakraViewer({ birthData: propBirthData }) {
                     </button>
                     <button
                         onClick={() => setActiveTab('synthesis')}
-                        className={`px-4 py-2 text-xs font-bold rounded-xl transition-all ${activeTab === 'synthesis'
-                            ? 'bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-lg font-black'
+                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${activeTab === 'synthesis'
+                            ? 'bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-sm font-black'
                             : 'text-slate-700 hover:text-blue-900 hover:bg-slate-200'
                             }`}
                     >
@@ -373,52 +422,66 @@ export default function SudarshanChakraViewer({ birthData: propBirthData }) {
                     </button>
                     <button
                         onClick={() => setActiveTab('all_charts')}
-                        className={`px-4 py-2 text-xs font-bold rounded-xl transition-all ${activeTab === 'all_charts'
-                            ? 'bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-lg font-black'
+                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${activeTab === 'all_charts'
+                            ? 'bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-sm font-black'
                             : 'text-slate-700 hover:text-blue-900 hover:bg-slate-200'
                             }`}
                     >
                         🏛️ Individual Charts
                     </button>
+                    <button
+                        type="button"
+                        onClick={() => window.close()}
+                        className="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-white hover:bg-slate-200 text-slate-800 border border-slate-300 cursor-pointer"
+                    >
+                        ✕ Close
+                    </button>
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto">
-                {activeTab === 'circular' && renderCircularChart()}
+            <div className="flex-1 min-h-0 max-w-7xl w-full mx-auto overflow-hidden flex flex-col">
+                {activeTab === 'circular' && (
+                    <div className="h-full min-h-0 flex flex-col overflow-hidden [&>div]:!h-full [&>div]:!flex [&>div]:!flex-col [&_svg]:!max-h-full">
+                        {renderCircularChart()}
+                    </div>
+                )}
 
                 {activeTab === 'synthesis' && (
-                    <div className="bg-white border border-slate-300 rounded-3xl p-6 shadow-xl overflow-x-auto">
+                    <div className="h-full min-h-0 bg-white border border-slate-300 rounded-2xl p-3 shadow-sm overflow-auto">
                         <table className="w-full text-left border-collapse min-w-[700px]">
                             <thead>
                                 <tr className="border-b border-slate-300 text-slate-700 text-xs uppercase font-bold bg-slate-100">
-                                    <th className="py-4 px-4">House</th>
-                                    <th className="py-4 px-4 text-emerald-800">Lagna (Inner Ring)</th>
-                                    <th className="py-4 px-4 text-sky-800">Chandra (Middle Ring)</th>
-                                    <th className="py-4 px-4 text-amber-800">Surya (Outer Ring)</th>
-                                    <th className="py-4 px-4 text-center">Combined Focus</th>
+                                    <th className="py-2 px-3">House</th>
+                                    <th className="py-2 px-3 text-emerald-800">Lagna (Inner Ring)</th>
+                                    <th className="py-2 px-3 text-sky-800">Chandra (Middle Ring)</th>
+                                    <th className="py-2 px-3 text-amber-800">Surya (Outer Ring)</th>
+                                    <th className="py-2 px-3 text-center">Combined Focus</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200 text-sm">
+                            <tbody className="divide-y divide-slate-200 text-[16px]">
                                 {synthesis.map((h) => (
                                     <tr key={h.house} className="hover:bg-slate-50 transition-colors">
-                                        <td className="py-1.5 px-4 font-black text-blue-900">
+                                        <td className="py-1 px-3 font-black text-blue-900 whitespace-nowrap">
                                             House {h.house}
                                         </td>
-                                        <td className="py-1.5 px-4">
-                                            <div className="font-medium text-slate-800">{h.lagna_sign}</div>
-                                            <div className="text-[14px] text-emerald-700 font-bold">{h.lagna_planets.join(', ') || '-'}</div>
+                                        <td className="py-1 px-3 whitespace-nowrap">
+                                            <span className="font-semibold text-slate-800">{h.lagna_sign}</span>
+                                            <span className="text-slate-400 mx-1.5">•</span>
+                                            <span className="text-emerald-700 font-bold">{h.lagna_planets.join(', ') || '-'}</span>
                                         </td>
-                                        <td className="py-1.5 px-4">
-                                            <div className="font-medium text-slate-800">{h.chandra_sign}</div>
-                                            <div className="text-[14px] text-sky-700 font-bold">{h.chandra_planets.join(', ') || '-'}</div>
+                                        <td className="py-1 px-3 whitespace-nowrap">
+                                            <span className="font-semibold text-slate-800">{h.chandra_sign}</span>
+                                            <span className="text-slate-400 mx-1.5">•</span>
+                                            <span className="text-sky-700 font-bold">{h.chandra_planets.join(', ') || '-'}</span>
                                         </td>
-                                        <td className="py-1.5 px-4">
-                                            <div className="font-medium text-slate-800">{h.surya_sign}</div>
-                                            <div className="text-[14px] text-amber-700 font-bold">{h.surya_planets.join(', ') || '-'}</div>
+                                        <td className="py-1 px-3 whitespace-nowrap">
+                                            <span className="font-semibold text-slate-800">{h.surya_sign}</span>
+                                            <span className="text-slate-400 mx-1.5">•</span>
+                                            <span className="text-amber-700 font-bold">{h.surya_planets.join(', ') || '-'}</span>
                                         </td>
-                                        <td className="py-1.5 px-4 text-center">
+                                        <td className="py-1 px-3 text-center whitespace-nowrap">
                                             <span
-                                                className={`px-3 py-1 rounded-full text-xs font-black ${h.impact_score >= 4
+                                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${h.impact_score >= 4
                                                     ? 'bg-red-100 text-red-800 border border-red-300'
                                                     : h.impact_score >= 2
                                                         ? 'bg-amber-100 text-amber-800 border border-amber-300'
@@ -436,7 +499,7 @@ export default function SudarshanChakraViewer({ birthData: propBirthData }) {
                 )}
 
                 {activeTab === 'all_charts' && (
-                    <div className="space-y-6">
+                    <div className="h-full min-h-0 grid grid-cols-1 lg:grid-cols-3 gap-3 overflow-hidden">
                         {renderSingleChart('Lagna Kundali (Inner Ring)', <Sparkles className="w-5 h-5 text-emerald-600" />, {
                             bg: 'bg-emerald-50/50', border: 'border-emerald-300', titleText: 'text-stone-900',
                             badge: 'bg-emerald-100 text-stone-900 border-emerald-400', activeHouseBg: 'bg-emerald-100/10',

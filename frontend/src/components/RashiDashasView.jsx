@@ -274,41 +274,46 @@ export default function RashiDashasView({ data }) {
     };
 
     return (
-        <div className="min-h-screen w-full bg-[#fff0d6] p-2 flex flex-col font-serif overflow-y-auto">
+        <div className="h-screen w-screen bg-[#fff0d6] p-1.5 flex flex-col font-serif overflow-hidden">
+            {/* Main Horizontal Split: Left 3×3 Rashi Dashas Grid | Right Karma Dashboard Sidebar */}
+            <div className="flex-1 min-h-0 flex flex-row gap-1.5 overflow-hidden">
+                <div className="flex-1 min-w-0 min-h-0 grid grid-cols-[1.3fr_0.85fr_0.85fr] grid-rows-3 gap-1.5 overflow-hidden">
 
-            <KarmaDashboard />
-
-            <div className="flex-1 grid grid-cols-3 grid-rows-3 gap-2 pb-2 min-h-[750px]">
-
-                {/* Row 1, Col 1: Birth Chart */}
-                <div className="bg-[#fdfbf7] border border-[#005c99] rounded-sm relative flex flex-col shadow-sm overflow-hidden h-full">
-                    <div className="border-b border-[#005c99] px-2 py-0.5 text-[15px] text-[#00008b] font-medium bg-white rounded-t-[10px] mx-[2px] mt-[2px] border-[1px]">
-                        Birth Chart
-                    </div>
-                    <div className="flex-1 relative bg-[#ffffea]">
-                        <div className="absolute inset-0 p-1 flex items-center justify-center">
-                            <ZodiacChart houses={getHouses()} variant="legacy" defaultRect={true} scaleText={1.6} />
+                    {/* Row 1, Col 1: Birth Chart */}
+                    <div className="bg-[#fdfbf7] border border-[#005c99] rounded-sm relative flex flex-col shadow-sm overflow-hidden h-full">
+                        <div className="border-b border-[#005c99] px-2 py-0.5 text-[15px] text-[#00008b] font-medium bg-white rounded-t-[10px] mx-[2px] mt-[2px] border-[1px]">
+                            Birth Chart
+                        </div>
+                        <div className="flex-1 relative bg-[#ffffea]">
+                            <div className="absolute inset-0 p-1 flex items-center justify-center">
+                                <ZodiacChart houses={getHouses()} variant="legacy" defaultRect={true} scaleText={1.9} />
+                            </div>
                         </div>
                     </div>
+
+                    {/* Row 1, Col 2 & 3 */}
+                    {renderDashaTable("Kalachakra(As)", "kalachakraData")}
+                    {renderDashaTable("Chara(As)", "charaData")}
+
+                    {/* Row 2 */}
+                    {renderDashaTable("Sthira(As)", "sthiraData")}
+                    {renderDashaTable("Niryaana Shoola(As)", "niryaanaShoolaData")}
+                    {renderDashaTable("Drig(As)", "drigData")}
+
+                    {/* Row 3 */}
+                    {renderDashaTable("Narayana(As)", "narayanaData")}
+                    {renderDashaTable("Lagna Kendradi Rashi(As)", "lagnaKendradiData")}
+                    {renderDashaTable("Sree Lagna Kendradi Rashi(As)", "sreeLagnaKendradiData")}
+
                 </div>
 
-                {/* Row 1, Col 2 & 3 */}
-                {renderDashaTable("Kalachakra(As)", "kalachakraData")}
-                {renderDashaTable("Chara(As)", "charaData")}
-
-                {/* Row 2 */}
-                {renderDashaTable("Sthira(As)", "sthiraData")}
-                {renderDashaTable("Niryaana Shoola(As)", "niryaanaShoolaData")}
-                {renderDashaTable("Drig(As)", "drigData")}
-
-                {/* Row 3 */}
-                {renderDashaTable("Narayana(As)", "narayanaData")}
-                {renderDashaTable("Lagna Kendradi Rashi(As)", "lagnaKendradiData")}
-                {renderDashaTable("Sree Lagna Kendradi Rashi(As)", "sreeLagnaKendradiData")}
-
+                {/* Right Sidebar: Karma Dashboard (Jaimini Pro) */}
+                <div className="w-72 shrink-0 min-h-0 overflow-y-auto bg-[#ffffea] border border-[#005c99] rounded-sm shadow-sm p-1.5">
+                    <KarmaDashboard vertical={true} />
+                </div>
             </div>
 
-            <div className="text-xs text-center text-gray-800 mt-2 bg-[#ffffea] p-1 rounded border border-gray-400">
+            <div className="shrink-0 text-[11px] text-center text-gray-800 mt-1 bg-[#ffffea] py-0.5 px-2 rounded border border-gray-400">
                 This worksheet shows the major Rashi based Dasha systems together. Click a row and press ▶ to view sub-periods. Press ◀ to return.
             </div>
         </div>

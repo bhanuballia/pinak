@@ -135,8 +135,8 @@ export default function NakshatraDashaView({ data }) {
     };
 
     return (
-        <div className="min-h-screen w-full bg-[#ffb6c1] p-2 flex flex-col font-serif overflow-y-auto">
-            <div className="flex-1 grid grid-cols-3 grid-rows-3 gap-2 pb-2 min-h-[750px]">
+        <div className="h-screen w-screen bg-[#ffb6c1] p-1.5 flex flex-col font-serif overflow-hidden">
+            <div className="flex-1 min-h-0 grid grid-cols-3 grid-rows-3 gap-1.5 overflow-hidden">
 
                 {/* Row 1, Col 1: Birth Chart */}
                 <div className="bg-[#ffffcc] border-2 border-[#1e3a8a] rounded-lg relative flex flex-col shadow-sm overflow-hidden h-full">
@@ -145,7 +145,7 @@ export default function NakshatraDashaView({ data }) {
                     </div>
                     <div className="flex-1 relative">
                         <div className="absolute inset-0 p-1 flex items-center justify-center">
-                            <ZodiacChart houses={getHouses()} variant="legacy" defaultRect={true} scaleText={1.6} />
+                            <ZodiacChart houses={getHouses()} variant="legacy" defaultRect={true} scaleText={1.9} />
                         </div>
                     </div>
                 </div>

@@ -178,17 +178,17 @@ export default function KrishanaMurthyChart({ formData }) {
 
       {/* Two Charts Side by Side */}
       <div className="flex flex-col md:flex-row gap-8 mb-8 justify-center items-center">
-        <div className="w-full md:w-1/2 ">
-          <div className="border-2 border-red-800 p-1">
+        <div className="w-full md:w-1/2">
+          <div className="border-2 border-red-800 p-1 rounded-lg bg-white">
              <div className="h-[350px]">
-                 <ZodiacChart houses={birthHouses} title="Birth Chart" />
+                 <ZodiacChart houses={birthHouses} title="Birth Chart" variant="legacy" defaultRect={true} />
              </div>
           </div>
         </div>
-        <div className="w-full md:w-1/2 ">
-          <div className="border-2 border-red-800 p-1">
+        <div className="w-full md:w-1/2">
+          <div className="border-2 border-red-800 p-1 rounded-lg bg-white">
              <div className="h-[350px]">
-                 <ZodiacChart houses={cuspalHouses} title="Cuspal Chart" />
+                 <ZodiacChart houses={cuspalHouses} title="Cuspal Chart" variant="legacy" defaultRect={true} />
              </div>
           </div>
         </div>

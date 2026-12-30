@@ -4,6 +4,7 @@ import { jsPDF } from "jspdf";
 import ZodiacChart from "./ZodiacChart";
 import AshtakavargaChart from "./AshtakavargaChart";
 import VimshottariTable from "./VimshottariTable";
+import { ClassicVimshottariBox } from "./ClassicLayoutViewer3";
 
 const PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"];
 const ABBREV = { Sun: "Su", Moon: "Mo", Mars: "Ma", Mercury: "Me", Jupiter: "Ju", Venus: "Ve", Saturn: "Sa" };
@@ -237,86 +238,112 @@ export default function ClassicLayoutViewer2({ data: worksheetData }) {
     };
 
     return (
-        <div id="pdf-classic-content" className="h-screen w-screen bg-[#f3f3f3] font-sans flex flex-col overflow-y-auto overflow-x-hidden text-[#333]">
-            <button onClick={handleExportPDF} className="absolute top-2 right-2 z-[100] bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[12px] font-black uppercase shadow-lg border border-emerald-500/30 transition-all cursor-pointer">Export PDF</button>
-            {/* Top Toolbar Replica */}
+        <div id="pdf-classic-content" className="h-screen w-screen bg-[#fff0d6] font-sans flex flex-col overflow-hidden text-[#333]">
+            {/* Compact Top Toolbar */}
+            <div className="h-9 bg-[#112d6b] text-white px-3 flex items-center justify-between shrink-0 shadow-xs">
+                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300">
+                    <span>☸️ Classic Vedic Layout 2</span>
+                    {worksheetData?.meta?.name && (
+                        <span className="text-white font-bold normal-case">— {worksheetData.meta.name}</span>
+                    )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => setIsRectLagna((prev) => !prev)}
+                        className="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded text-[11px] font-bold uppercase cursor-pointer transition"
+                    >
+                        {isRectLagna ? 'Diamond Lagna' : 'Rect Lagna'}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleExportPDF}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-[11px] font-black uppercase shadow-xs cursor-pointer transition"
+                    >
+                        Export PDF
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => window.close()}
+                        className="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded text-[11px] font-bold uppercase cursor-pointer transition"
+                    >
+                        ✕ Close
+                    </button>
+                </div>
+            </div>
 
+            {/* Single-Screen Non-Scrolling Main Grid */}
+            <div className="flex-1 min-h-0 flex flex-col p-1 gap-1 overflow-hidden bg-[#fff0d6]">
 
-            {/* Main Grid */}
-            <div className="flex-1 flex flex-col p-1 gap-1 min-h-[850px] bg-[#fff0d6]">
-
-                {/* Row 1: Birth Chart */}
-                <div className="flex gap-1 h-[45%] min-h-[400px]">
+                {/* Row 1: Birth Chart + Bar Charts & Vimshottari Table (56% height) */}
+                <div className="flex-[56] min-h-0 flex gap-1 overflow-hidden">
                     {/* Left: Birth Chart */}
-                    <div className="flex-1 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden relative">
-                        <div className="flex-1 relative p-1 flex items-center justify-center bg-white mt-5">
+                    <div className="flex-1 min-w-0 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden relative">
+                        <div className="flex-1 min-h-0 relative p-1 flex items-center justify-center bg-white">
                             <ZodiacChart key={isRectLagna ? 'rect' : 'diamond'} houses={d1Houses} variant="legacy" defaultRect={isRectLagna} hideOuterRect={true} hideLegend={true} scaleText={1.6} title="D1/Lagna Chart" />
                         </div>
                     </div>
-                    {/* Right: Bar Charts and Vimshottari Table */}
-                    <div className="flex-1 flex flex-col gap-1 h-full">
-                        <div className="h-[40%] min-h-0 flex gap-1">
-                            <div className="flex-1 overflow-hidden">
-                                <MiniBarChart title="Vimshopaka" data={shadbalaData} dataKey="vimshopaka" isPercent={false} titleFontSize="16px" />
-                            </div>
-                            <div className="flex-1 overflow-hidden">
-                                <ShadbalaRatioChart title="Shad Bala" data={shadbalaData} titleFontSize="16px" />
-                            </div>
+                    {/* Right: Vimshottari Dasha on one side, Vimshopaka & Shad Bala stacked vertically on the other */}
+                    <div className="flex-1 min-w-0 flex gap-1 min-h-0 overflow-hidden">
+                        {/* Vimshottari Dasha (Full Height) */}
+                        <div className="flex-[45] min-w-0 min-h-0 overflow-hidden flex flex-col">
+                            <ClassicVimshottariBox worksheetData={worksheetData} rowCount={15} />
                         </div>
 
-                        <div className="h-[60%] min-h-0 flex gap-1">
-                            {/* Vimshottari Table */}
-                            <div className="flex-1 bg-white border border-[#8ec5e6] overflow-hidden flex flex-col">
-                                <VimshottariTable data={worksheetData} hideMarriageDasha={true} />
+                        {/* Vimshopaka Bala & Shad Bala Stacked Vertically */}
+                        <div className="flex-[55] min-w-0 min-h-0 flex flex-col gap-1 overflow-hidden">
+                            <div className="flex-1 min-h-0 overflow-hidden">
+                                <MiniBarChart title="Vimshopaka" data={shadbalaData} dataKey="vimshopaka" isPercent={false} titleFontSize="13px" />
+                            </div>
+                            <div className="flex-1 min-h-0 overflow-hidden">
+                                <ShadbalaRatioChart title="Shad Bala" data={shadbalaData} titleFontSize="13px" />
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* Row 2: Transits and Ashtakavarga */}
-                <div className="flex gap-1 h-[25%] min-h-[250px]">
+                {/* Row 2: Transits and Ashtakavarga (44% height, 4 equal columns) */}
+                <div className="flex-[44] min-h-0 grid grid-cols-4 gap-1 overflow-hidden">
                     {/* Today From Lagna */}
-                    <div className="flex-1 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden">
-                        <div className="flex-1 relative p-1 flex items-center justify-center bg-white">
+                    <div className="min-w-0 min-h-0 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden">
+                        <div className="flex-1 min-h-0 relative p-1 flex items-center justify-center bg-white">
                             {transitData ? (
                                 <div className="w-full h-full flex flex-col [&_text]:!font-bold" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
-                                    <ZodiacChart key="today-lagna-rect" houses={todayFromLagnaHouses || d1Houses} variant="legacy" defaultRect={true} hideOuterRect={true} hideLegend={true} showNakshatra={false} scaleText={2.5} title="Today From Lagna" titleFontSize="16px" />
+                                    <ZodiacChart key="today-lagna-rect" houses={todayFromLagnaHouses || d1Houses} variant="legacy" defaultRect={true} hideOuterRect={true} hideLegend={true} showNakshatra={false} scaleText={2.3} title="Today From Lagna" titleFontSize="14px" />
                                 </div>
                             ) : (
                                 <div className="flex flex-col h-full w-full">
-                                    <div className="bg-[#f0f8fc] border-b border-[#8ec5e6] px-2 py-1 text-[16px] text-[#0a4d7a] font-bold">Today From Lagna</div>
-                                    <div className="flex h-full items-center justify-center text-[14px] text-gray-400">Loading Transit...</div>
+                                    <div className="bg-[#f0f8fc] border-b border-[#8ec5e6] px-2 py-1 text-[14px] text-[#0a4d7a] font-bold">Today From Lagna</div>
+                                    <div className="flex h-full items-center justify-center text-[13px] text-gray-400">Loading Transit...</div>
                                 </div>
                             )}
                         </div>
                     </div>
                     {/* Today From Moon */}
-                    <div className="flex-1 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden">
-                        <div className="flex-1 relative p-1 flex items-center justify-center bg-white">
+                    <div className="min-w-0 min-h-0 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden">
+                        <div className="flex-1 min-h-0 relative p-1 flex items-center justify-center bg-white">
                             <div className="w-full h-full flex flex-col [&_text]:!font-bold" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
-                                <ZodiacChart key="today-moon-rect" houses={todayFromMoonHouses || d1Houses} variant="legacy" defaultRect={true} hideOuterRect={true} scaleText={2.5} title="Today From Moon" titleFontSize="16px" />
+                                <ZodiacChart key="today-moon-rect" houses={todayFromMoonHouses || d1Houses} variant="legacy" defaultRect={true} hideOuterRect={true} scaleText={2.3} title="Today From Moon" titleFontSize="14px" />
                             </div>
                         </div>
                     </div>
                     {/* Bhinnashtaka */}
-                    <div className="flex-1 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden">
+                    <div className="min-w-0 min-h-0 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden">
                         {avData ? (
                             <div className="w-full h-full flex flex-col" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
-                                <AshtakavargaChart title="Bhinnashtaka Varga for Mars" housesData={marsBhinna} defaultRect={false} scaleText={2.0} hideOuterFrame={true} titleFontSize="14px" />
+                                <AshtakavargaChart title="Bhinnashtaka Varga for Mars" housesData={marsBhinna} defaultRect={false} scaleText={1.9} hideOuterFrame={true} titleFontSize="13px" />
                             </div>
                         ) : <div className="p-2 text-xs">Loading AV...</div>}
                     </div>
                     {/* Samudaya */}
-                    <div className="flex-1 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden">
+                    <div className="min-w-0 min-h-0 bg-white border border-[#8ec5e6] flex flex-col overflow-hidden">
                         {avData ? (
                             <div className="w-full h-full flex flex-col [&_text]:!font-['Times_New_Roman'] [&_div]:!font-['Times_New_Roman']">
-                                <AshtakavargaChart title="Samudaya Ashtakavarga" housesData={samAstavarga} defaultRect={false} scaleText={2.0} hideOuterFrame={true} titleFontSize="16px" />
+                                <AshtakavargaChart title="Samudaya Ashtakavarga" housesData={samAstavarga} defaultRect={false} scaleText={1.9} hideOuterFrame={true} titleFontSize="14px" />
                             </div>
                         ) : <div className="p-2 text-xs">Loading AV...</div>}
                     </div>
                 </div>
-
-
 
             </div>
 

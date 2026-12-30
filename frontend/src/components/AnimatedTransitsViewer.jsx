@@ -124,35 +124,41 @@ const AnimatedTransitsViewer = ({ formData }) => {
   const asc = data?.birth_chart?.find(p => p.planet === "As");
   const ascSignStr = asc?.rashi;
   const signs = ["Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"];
+  const FULL_RASHI_NAMES = {
+    Ari: "Aries", Tau: "Taurus", Gem: "Gemini", Can: "Cancer",
+    Leo: "Leo", Vir: "Virgo", Lib: "Libra", Sco: "Scorpio",
+    Sag: "Sagittarius", Cap: "Capricorn", Aqu: "Aquarius", Pis: "Pisces",
+  };
   const ascIndex = signs.indexOf(ascSignStr);
 
   return (
-    <div className="bg-[#0f0f1a] min-h-screen text-white p-6 font-sans">
-      <div className="mb-4 flex flex-col md:flex-row justify-between items-center bg-[#1a1a2e] p-4 rounded-lg border border-[#333]">
-        <div>
-          <h1 className="text-2xl font-bold text-[#00ffcc]">Animated Transits (Gochara)</h1>
-          <p className="text-gray-400 text-sm">Inner: Birth Chart • Outer: Transits</p>
+    <div className="bg-[#0f0f1a] h-screen w-screen overflow-hidden text-white p-2 font-sans flex flex-col gap-2">
+      {/* Compact Top Header + Animation Controls */}
+      <div className="shrink-0 flex flex-wrap justify-between items-center gap-2 bg-[#1a1a2e] px-3 py-1.5 rounded-lg border border-[#333]">
+        <div className="flex items-center gap-3">
+          <h1 className="text-base sm:text-lg font-bold text-[#00ffcc] leading-none">Animated Transits (Gochara)</h1>
+          <span className="hidden md:inline text-gray-400 text-xs">Inner: Birth Chart • Outer: Transits</span>
         </div>
 
         {/* Animation Controls */}
-        <div className="flex items-center gap-3 mt-4 md:mt-0">
+        <div className="flex items-center gap-2 text-xs">
           <button
             onClick={() => handleStep(-1)}
-            className="px-3 py-1 bg-[#333] hover:bg-[#444] rounded text-white text-lg font-bold"
+            className="px-2.5 py-1 bg-[#333] hover:bg-[#444] rounded text-white font-bold cursor-pointer"
           >
             -
           </button>
 
           <button
             onClick={() => setIsAnimating(!isAnimating)}
-            className={`px-4 py-1 rounded text-white font-bold ${isAnimating ? 'bg-red-600 hover:bg-red-500' : 'bg-blue-600 hover:bg-blue-500'}`}
+            className={`px-3 py-1 rounded text-white font-bold cursor-pointer ${isAnimating ? 'bg-red-600 hover:bg-red-500' : 'bg-blue-600 hover:bg-blue-500'}`}
           >
             {isAnimating ? 'Stop' : 'Animate'}
           </button>
 
           <button
             onClick={() => handleStep(1)}
-            className="px-3 py-1 bg-[#333] hover:bg-[#444] rounded text-white text-lg font-bold"
+            className="px-2.5 py-1 bg-[#333] hover:bg-[#444] rounded text-white font-bold cursor-pointer"
           >
             +
           </button>
@@ -174,22 +180,30 @@ const AnimatedTransitsViewer = ({ formData }) => {
             <option value="month">Month(s)</option>
             <option value="year">Year(s)</option>
           </select>
+
+          <button
+            type="button"
+            onClick={() => window.close()}
+            className="px-2.5 py-1 bg-white/10 hover:bg-white/20 border border-white/20 rounded text-white font-bold cursor-pointer"
+          >
+            ✕ Close
+          </button>
         </div>
       </div>
 
-      {error && <div className="bg-red-900/50 text-red-300 p-4 rounded mb-4">{error}</div>}
+      {error && <div className="shrink-0 bg-red-900/50 text-red-300 px-3 py-1.5 rounded text-xs">{error}</div>}
 
       {!data && loading && (
-        <div className="flex justify-center py-20">
+        <div className="flex-1 flex justify-center items-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#00ffcc]"></div>
         </div>
       )}
 
       {data && (
-        <div className="flex flex-col xl:flex-row gap-6">
-          {/* Chart Section */}
-          <div className="flex-1 flex justify-center items-start">
-            <div className="relative">
+        <div className="flex-1 min-h-0 grid grid-cols-12 gap-2 overflow-hidden">
+          {/* Left 5 Cols: Circular Transit Chart (scaled to fit viewport) */}
+          <div className="col-span-5 min-h-0 flex justify-center items-center bg-[#141428] border border-[#2d2d4a] rounded-lg p-2 overflow-hidden relative">
+            <div className="w-full h-full flex items-center justify-center [&_svg]:!max-w-full [&_svg]:!max-h-full [&_svg]:!w-auto [&_svg]:!h-full">
               <CircularTransitChart
                 birthPlanets={data.birth_chart}
                 transitPlanets={data.transit_chart}
@@ -197,40 +211,40 @@ const AnimatedTransitsViewer = ({ formData }) => {
                 currentDate={data.transit_date_formatted}
                 currentTime={data.transit_time_formatted}
               />
-              {loading && (
-                <div className="absolute top-2 right-2 flex items-center gap-2">
-                  <div className="w-3 h-3 bg-yellow-400 rounded-full animate-pulse"></div>
-                  <span className="text-xs text-yellow-400 font-bold">Calculating...</span>
-                </div>
-              )}
             </div>
+            {loading && (
+              <div className="absolute top-2 right-2 flex items-center gap-1.5 bg-black/60 px-2 py-0.5 rounded-full">
+                <div className="w-2.5 h-2.5 bg-yellow-400 rounded-full animate-pulse"></div>
+                <span className="text-[11px] text-yellow-400 font-bold">Calculating...</span>
+              </div>
+            )}
           </div>
 
-          {/* Tables Section */}
-          <div className="flex-1 flex flex-col gap-4">
+          {/* Right 7 Cols: Birth Chart on top, Gochara & Kakshas side-by-side below */}
+          <div className="col-span-7 min-h-0 flex flex-col gap-2 overflow-hidden">
 
-            {/* Birth Chart Table */}
-            <div className="bg-[#f8d0dc] text-black border border-[#0000aa] rounded overflow-hidden shadow-lg">
-              <div className="bg-[#ffffff] text-[#0000aa] font-bold p-1 px-3 border-b border-[#0000aa] flex justify-between">
+            {/* Birth Chart Table (50% height) */}
+            <div className="flex-1 min-h-0 bg-[#f8d0dc] text-black border border-[#0000aa] rounded overflow-hidden shadow-lg flex flex-col">
+              <div className="bg-[#ffffff] text-[#0000aa] font-bold py-0.5 px-2.5 text-xs border-b border-[#0000aa] flex justify-between shrink-0">
                 <span>Birth Chart</span>
               </div>
-              <div className="overflow-x-auto text-[14px] font-mono p-1">
+              <div className="flex-1 min-h-0 overflow-auto text-[12px] font-mono p-1">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#0000aa]/30">
-                      <th className="py-1 px-2">Planet</th><th className="py-1 px-1">RC</th>
-                      <th className="py-1 px-2">Rashi</th><th className="py-1 px-2">Nakshatra</th>
-                      <th className="py-1 px-1">p#</th><th className="py-1 px-2">Degree</th>
-                      <th className="py-1 px-2">Dignity</th><th className="py-1 px-2">SB</th>
+                      <th className="py-0.5 px-1.5">Planet</th><th className="py-0.5 px-1">RC</th>
+                      <th className="py-0.5 px-1.5">Rashi</th><th className="py-0.5 px-1.5">Nakshatra</th>
+                      <th className="py-0.5 px-1">p#</th><th className="py-0.5 px-1.5">Degree</th>
+                      <th className="py-0.5 px-1.5">Dignity</th><th className="py-0.5 px-1.5">SB</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.birth_chart.map((p, i) => (
                       <tr key={i} className="border-b border-[#0000aa]/10 hover:bg-white/40">
-                        <td className="py-1 px-2 font-bold">{p.planet}</td><td className="py-1 px-1">{p.rc}</td>
-                        <td className="py-1 px-2">{p.rashi}</td><td className="py-1 px-2">{p.nakshatra}</td>
-                        <td className="py-1 px-1">{p.pada}</td><td className="py-1 px-2">{p.degree.toFixed(4)}°</td>
-                        <td className="py-1 px-2">{p.dignity || '-'}</td><td className="py-1 px-2">{p.sb || '-'}</td>
+                        <td className="py-0.5 px-1.5 font-bold">{p.planet}</td><td className="py-0.5 px-1">{p.rc}</td>
+                        <td className="py-0.5 px-1.5">{FULL_RASHI_NAMES[p.rashi] || p.rashi}</td><td className="py-0.5 px-1.5">{p.nakshatra}</td>
+                        <td className="py-0.5 px-1">{p.pada}</td><td className="py-0.5 px-1.5">{p.degree.toFixed(4)}°</td>
+                        <td className="py-0.5 px-1.5">{p.dignity || '-'}</td><td className="py-0.5 px-1.5">{p.sb || '-'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -238,59 +252,62 @@ const AnimatedTransitsViewer = ({ formData }) => {
               </div>
             </div>
 
-            {/* Gochara Table */}
-            <div className="bg-[#f8d0dc] text-black border border-[#0000aa] rounded overflow-hidden shadow-lg">
-              <div className="bg-[#ffffff] text-[#0000aa] font-bold p-1 px-3 border-b border-[#0000aa] flex justify-between">
-                <span>Gochara (Transits)</span>
-              </div>
-              <div className="overflow-x-auto text-[14px] font-mono p-1">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-[#0000aa]/30">
-                      <th className="py-1 px-2">Planet</th><th className="py-1 px-1">RC</th>
-                      <th className="py-1 px-2">Rashi</th><th className="py-1 px-2">Nakshatra</th>
-                      <th className="py-1 px-1">p#</th><th className="py-1 px-2">Degree</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.transit_chart.map((p, i) => (
-                      <tr key={i} className="border-b border-[#0000aa]/10 hover:bg-white/40">
-                        <td className="py-1 px-2 font-bold">{p.planet}</td><td className="py-1 px-1">{p.rc}</td>
-                        <td className="py-1 px-2">{p.rashi}</td><td className="py-1 px-2">{p.nakshatra}</td>
-                        <td className="py-1 px-1">{p.pada}</td><td className="py-1 px-2">{p.degree.toFixed(4)}°</td>
+            {/* Bottom Row (50% height): Gochara (7 cols) + Kakshas (5 cols) */}
+            <div className="flex-1 min-h-0 grid grid-cols-12 gap-2 overflow-hidden">
+              {/* Gochara Table */}
+              <div className="col-span-7 min-h-0 bg-[#f8d0dc] text-black border border-[#0000aa] rounded overflow-hidden shadow-lg flex flex-col">
+                <div className="bg-[#ffffff] text-[#0000aa] font-bold py-0.5 px-2.5 text-xs border-b border-[#0000aa] flex justify-between shrink-0">
+                  <span>Gochara (Transits)</span>
+                </div>
+                <div className="flex-1 min-h-0 overflow-auto text-[12px] font-mono p-1">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#0000aa]/30">
+                        <th className="py-0.5 px-1.5">Planet</th><th className="py-0.5 px-1">RC</th>
+                        <th className="py-0.5 px-1.5">Rashi</th><th className="py-0.5 px-1.5">Nakshatra</th>
+                        <th className="py-0.5 px-1">p#</th><th className="py-0.5 px-1.5">Degree</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {data.transit_chart.map((p, i) => (
+                        <tr key={i} className="border-b border-[#0000aa]/10 hover:bg-white/40">
+                          <td className="py-0.5 px-1.5 font-bold">{p.planet}</td><td className="py-0.5 px-1">{p.rc}</td>
+                          <td className="py-0.5 px-1.5">{p.rashi}</td><td className="py-0.5 px-1.5">{p.nakshatra}</td>
+                          <td className="py-0.5 px-1">{p.pada}</td><td className="py-0.5 px-1.5">{p.degree.toFixed(4)}°</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
 
-            {/* Kakshas Table */}
-            <div className="bg-[#f8d0dc] text-black border border-[#0000aa] rounded overflow-hidden shadow-lg">
-              <div className="bg-[#ffffff] text-[#0000aa] font-bold p-1 px-3 border-b border-[#0000aa] flex justify-between">
-                <span>Kakshas</span>
-              </div>
-              <div className="overflow-x-auto text-[14px] font-mono p-1">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-[#0000aa]/30">
-                      <th className="py-1 px-2">Planet</th>
-                      <th className="py-1 px-2">Kaks.</th>
-                      <th className="py-1 px-2">Ash.</th>
-                      <th className="py-1 px-2">Sarv.</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.kakshas.map((k, i) => (
-                      <tr key={i} className="border-b border-[#0000aa]/10 hover:bg-white/40">
-                        <td className="py-1 px-2 font-bold">{k.planet}</td>
-                        <td className="py-1 px-2">{k.kaks}</td>
-                        <td className="py-1 px-2">{k.ash}</td>
-                        <td className="py-1 px-2">{k.sarv}</td>
+              {/* Kakshas Table */}
+              <div className="col-span-5 min-h-0 bg-[#f8d0dc] text-black border border-[#0000aa] rounded overflow-hidden shadow-lg flex flex-col">
+                <div className="bg-[#ffffff] text-[#0000aa] font-bold py-0.5 px-2.5 text-xs border-b border-[#0000aa] flex justify-between shrink-0">
+                  <span>Kakshas</span>
+                </div>
+                <div className="flex-1 min-h-0 overflow-auto text-[12px] font-mono p-1">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#0000aa]/30">
+                        <th className="py-0.5 px-1.5">Planet</th>
+                        <th className="py-0.5 px-1.5">Kaks.</th>
+                        <th className="py-0.5 px-1.5">Ash.</th>
+                        <th className="py-0.5 px-1.5">Sarv.</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {data.kakshas.map((k, i) => (
+                        <tr key={i} className="border-b border-[#0000aa]/10 hover:bg-white/40">
+                          <td className="py-0.5 px-1.5 font-bold">{k.planet}</td>
+                          <td className="py-0.5 px-1.5">{k.kaks}</td>
+                          <td className="py-0.5 px-1.5">{k.ash}</td>
+                          <td className="py-0.5 px-1.5">{k.sarv}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 

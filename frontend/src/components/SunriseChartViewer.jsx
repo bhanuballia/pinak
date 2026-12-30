@@ -174,7 +174,7 @@ const SunriseChartViewer = ({ formData }) => {
   }
 
   return (
-    <div className="h-screen w-screen bg-[#ff6b81]/15 font-sans flex flex-col overflow-y-auto custom-scrollbar text-[#000080]">
+    <div className="h-screen w-screen bg-[#ff6b81]/15 font-sans flex flex-col overflow-hidden text-[#000080]">
       {/* Top Header Bar */}
       <div className="bg-white border-b-2 border-[#0000aa] px-3 py-1 flex justify-between items-center text-sm font-serif font-semibold text-[#000080] shrink-0">
         <div>{data?.name || 'bhanu'} {formatDateDisplay(data?.dob)} {data?.tob || '14:09:10'}</div>
@@ -194,9 +194,9 @@ const SunriseChartViewer = ({ formData }) => {
       )}
 
       {data && (
-        <div className="flex-1 p-2 flex flex-col gap-2 min-h-[750px]">
-          {/* Top Row: Birth Chart & Birth data */}
-          <div className="flex gap-2 h-[280px]">
+        <div className="flex-1 min-h-0 p-1.5 flex flex-col gap-1.5 overflow-hidden">
+          {/* Top Row: Birth Chart & D9 Navamsha Sunrise (44% height) */}
+          <div className="flex-[44] min-h-0 flex gap-2 overflow-hidden">
             {/* Birth Chart */}
             <div className="flex-1 flex flex-col min-w-0">
               <div className="flex justify-between items-center px-0.5 mb-1">
@@ -234,8 +234,8 @@ const SunriseChartViewer = ({ formData }) => {
             </div>
           </div>
 
-          {/* Bottom Row: Sunrise Chart (Left) + Birth Data & Dashas (Right) */}
-          <div className="flex-1 flex gap-2 min-h-0">
+          {/* Bottom Row: Sunrise Chart (Left) + Birth Data & Dashas (Right) (56% height) */}
+          <div className="flex-[56] flex gap-2 min-h-0 overflow-hidden">
             {/* Sunrise Chart (Left 65%) */}
             <div className="flex-[1.8] flex flex-col min-w-0">
               <div className="px-0.5 mb-1">
@@ -267,7 +267,7 @@ const SunriseChartViewer = ({ formData }) => {
                     <span className="font-bold text-sm text-[#000080] mr-2">{data.name}</span>
                     <span className="text-slate-600 font-sans text-[11px]">{formatDateDisplay(data.dob)} ({data.tob})</span>
                   </div>
-                  <span className="text-[10px] font-bold text-[#3b82f6] underline">Click for details</span>
+                  <span className="text-[14px] font-bold text-[#3b82f6] underline">Click for details</span>
                 </div>
               </div>
 

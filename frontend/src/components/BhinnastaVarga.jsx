@@ -18,6 +18,7 @@ const PLANET_COLORS = {
 export default function BhinnastaVarga({ data }) {
   const [avData, setAvData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [activeTablePlanet, setActiveTablePlanet] = useState(null);
 
   useEffect(() => {
     let birthDetails = null;
@@ -46,7 +47,7 @@ export default function BhinnastaVarga({ data }) {
             };
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     if (!birthDetails) return;
@@ -90,117 +91,152 @@ export default function BhinnastaVarga({ data }) {
     return p;
   };
 
+  const buildPlanetDetail = (planet) => {
+    const breakdown = avData.bhinna_breakdown?.[planet];
+    if (!breakdown) return null;
+    const planetSignIndex = getSignIndex(planet);
+    const signIndices = [];
+    for (let i = 0; i < 12; i++) {
+      signIndices.push((planetSignIndex + i) % 12);
+    }
+    const colTotals = signIndices.map((si) => {
+      let sum = 0;
+      SOURCES.forEach((src) => {
+        sum += breakdown[si]?.[src] || 0;
+      });
+      return sum;
+    });
+    const rowTotals = {};
+    SOURCES.forEach((src) => {
+      let sum = 0;
+      for (let i = 0; i < 12; i++) {
+        sum += breakdown[i]?.[src] || 0;
+      }
+      rowTotals[src] = sum;
+    });
+    const grandTotal = Object.values(rowTotals).reduce((a, b) => a + b, 0);
+    const housesData = avData.house_analytics.map((ha) => ({
+      house: ha.house,
+      signIndex: ha.sign_index,
+      points: avData.bhinna[planet]?.[ha.sign_index] || 0,
+    }));
+    return { planet, breakdown, signIndices, colTotals, rowTotals, grandTotal, housesData };
+  };
+
+  const activeDetail = activeTablePlanet ? buildPlanetDetail(activeTablePlanet) : null;
+
   return (
-    <div className="w-full max-w-6xl mx-auto bg-white p-6 md:p-8 rounded-3xl border shadow-xl font-serif">
-      <h2 className="text-2xl md:text-3xl text-red-800 text-center mb-8 border-b-2 border-red-800 pb-2">
-        Ashtakavarga System - Bhinnashtakavarga
-      </h2>
+    <div className="h-[calc(100vh-92px)] w-full max-w-full box-border overflow-hidden bg-white px-2 py-1 flex flex-col font-serif">
+      {/* Compact Header */}
+      <div className="shrink-0 flex items-center justify-between border-b-2 border-red-800 pb-1 mb-1.5 px-1">
+        <div className="flex items-center gap-3">
+          <h2 className="text-base md:text-lg font-bold text-red-800 leading-none">
+            Ashtakavarga System — Bhinnashtakavarga
+          </h2>
+          <span className="hidden md:inline text-[14px] text-slate-900 font-sans">
+            (Click any planet chart to view its  Bindu Table)
+          </span>
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-12">
+      {/* 4 × 2 Single-Screen All-8-Charts Grid */}
+      <div className="flex-1 min-h-0 w-full grid grid-cols-2 lg:grid-cols-4 grid-rows-2 gap-1.5 overflow-hidden">
         {PLANETS.map((planet) => {
-          const breakdown = avData.bhinna_breakdown?.[planet];
-          if (!breakdown) return null;
-
-          const planetSignIndex = getSignIndex(planet);
-          
-          // Columns array of sign indices starting from planet's sign
-          const signIndices = [];
-          for (let i = 0; i < 12; i++) {
-            signIndices.push((planetSignIndex + i) % 12);
-          }
-
-          // Compute column totals
-          const colTotals = signIndices.map(si => {
-            let sum = 0;
-            SOURCES.forEach(src => {
-              sum += breakdown[si]?.[src] || 0;
-            });
-            return sum;
-          });
-
-          // Compute row totals
-          const rowTotals = {};
-          SOURCES.forEach(src => {
-            let sum = 0;
-            for (let i = 0; i < 12; i++) {
-              sum += breakdown[i]?.[src] || 0;
-            }
-            rowTotals[src] = sum;
-          });
-
-          const grandTotal = Object.values(rowTotals).reduce((a, b) => a + b, 0);
-
-          // Data for chart
-          const housesData = avData.house_analytics.map(ha => ({
-            house: ha.house,
-            signIndex: ha.sign_index,
-            points: avData.bhinna[planet]?.[ha.sign_index] || 0
-          }));
+          const detail = buildPlanetDetail(planet);
+          if (!detail) return null;
 
           return (
-            <div key={planet} className="flex flex-col xl:flex-row gap-6 items-start">
-              
-              {/* Table */}
-              <div className="w-full xl:w-1/2">
-                <h3 className="text-center font-bold text-lg mb-2" style={{ color: PLANET_COLORS[planet] }}>
+            <div
+              key={planet}
+              onClick={() => setActiveTablePlanet(planet)}
+              className="min-h-0 bg-[#fffdf7] border-2 border-blue-800/80 hover:border-red-700 rounded-lg p-1.5 flex flex-col overflow-hidden cursor-pointer shadow-xs transition group"
+              title={`Click to view ${getPlanetNameDisplay(planet)} 8×12 Bindu Table`}
+            >
+              <div className="shrink-0 flex items-center justify-between px-1 pb-1 border-b border-blue-200">
+                <h3 className="font-bold text-sm leading-none" style={{ color: PLANET_COLORS[planet] }}>
                   {getPlanetNameDisplay(planet)}
                 </h3>
-                <div className="border-2 border-black overflow-x-auto">
-                  <table className="w-full text-center text-sm">
-                    <thead>
-                      <tr className="border-b-2 border-black">
-                        <td className="font-bold border-r-2 border-black text-left p-1 leading-tight">
-                          {getPlanetNameDisplay(planet)}<br/>Sign
-                        </td>
-                        {signIndices.map(si => (
-                          <td key={si} className="p-1">{si + 1}</td>
-                        ))}
-                        <td className="border-l-2 border-black"></td>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {SOURCES.map(src => (
-                        <tr key={src}>
-                          <td className="border-r-2 border-black text-left p-1" style={{ color: PLANET_COLORS[src] }}>
-                            {getPlanetNameDisplay(src)}
-                          </td>
-                          {signIndices.map(si => (
-                            <td key={si} className="p-1">{breakdown[si]?.[src] || 0}</td>
-                          ))}
-                          <td className="border-l-2 border-black p-1">{rowTotals[src]}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="border-t-2 border-black font-bold">
-                        <td className="border-r-2 border-black text-left p-1">Totals</td>
-                        {colTotals.map((tot, idx) => (
-                          <td key={idx} className="p-1">{tot}</td>
-                        ))}
-                        <td className="border-l-2 border-black p-1">{grandTotal}</td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
+                <span className="text-[14px] font-sans font-bold text-slate-700 bg-amber-100 px-1.5 py-0.5 rounded">
+                  Total: {detail.grandTotal} • Table ↗
+                </span>
               </div>
-
-              {/* Chart */}
-              <div className="w-full xl:w-1/2 flex flex-col justify-center">
-                <h3 className="text-center font-bold text-lg mb-2" style={{ color: PLANET_COLORS[planet] }}>
-                  {getPlanetNameDisplay(planet)}
-                </h3>
-                <div className="border-2 border-blue-800 p-2 mx-auto">
-                  <AshtakavargaChart 
-                    title="" 
-                    housesData={housesData} 
-                  />
-                </div>
+              <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden p-0.5 [&_svg]:!max-w-full [&_svg]:!max-h-full">
+                <AshtakavargaChart
+                  title=""
+                  housesData={detail.housesData}
+                  defaultRect={true}
+                  hideOuterFrame={true}
+                  hideHeader={true}
+                  scaleText={2.3}
+                />
               </div>
-
             </div>
           );
         })}
       </div>
+
+      {/* 8×12 Bindu Table Popup Modal */}
+      {activeDetail && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setActiveTablePlanet(null)}
+        >
+          <div
+            className="bg-white border-2 border-red-800 rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-red-800 text-white px-4 py-2.5 flex items-center justify-between">
+              <h3 className="font-bold text-base">
+                {getPlanetNameDisplay(activeDetail.planet)} — Bhinnashtakavarga Bindu Table (Total: {activeDetail.grandTotal})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveTablePlanet(null)}
+                className="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 text-white font-sans text-xs font-bold uppercase cursor-pointer"
+              >
+                ✕ Close
+              </button>
+            </div>
+            <div className="p-4 overflow-x-auto">
+              <table className="w-full text-center text-sm border-2 border-black border-collapse">
+                <thead>
+                  <tr className="border-b-2 border-black bg-slate-100">
+                    <td className="font-bold border-r-2 border-black text-left p-1.5 leading-tight">
+                      {getPlanetNameDisplay(activeDetail.planet)} Sign
+                    </td>
+                    {activeDetail.signIndices.map((si) => (
+                      <td key={si} className="p-1.5 font-bold">{si + 1}</td>
+                    ))}
+                    <td className="border-l-2 border-black p-1.5 font-bold">Tot</td>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SOURCES.map((src) => (
+                    <tr key={src} className="border-b border-slate-200">
+                      <td className="border-r-2 border-black text-left p-1.5 font-semibold" style={{ color: PLANET_COLORS[src] }}>
+                        {getPlanetNameDisplay(src)}
+                      </td>
+                      {activeDetail.signIndices.map((si) => (
+                        <td key={si} className="p-1.5">{activeDetail.breakdown[si]?.[src] || 0}</td>
+                      ))}
+                      <td className="border-l-2 border-black p-1.5 font-bold">{activeDetail.rowTotals[src]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-black font-bold bg-amber-50">
+                    <td className="border-r-2 border-black text-left p-1.5">Totals</td>
+                    {activeDetail.colTotals.map((tot, idx) => (
+                      <td key={idx} className="p-1.5">{tot}</td>
+                    ))}
+                    <td className="border-l-2 border-black p-1.5">{activeDetail.grandTotal}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

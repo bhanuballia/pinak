@@ -400,58 +400,58 @@ const BhriguBinduAnalysis = ({ data }) => {
 
   const bb = data.bhrigu_bindu;
   const nakshatraName = bb.nakshatra_name;
-  
+
   // Find matching data (handling slight name variations)
   const nakshatraKey = Object.keys(BB_NAKSHATRA_DATA).find(k => nakshatraName.includes(k) || k.includes(nakshatraName)) || nakshatraName;
   const bbData = BB_NAKSHATRA_DATA[nakshatraKey];
 
   return (
-    <div className="space-y-6 mt-8 p-6 bg-indigo-50/50 rounded-2xl border border-indigo-100">
-      <div className="flex items-center gap-4 border-b border-indigo-200 pb-4">
-        <div className="w-12 h-12 bg-indigo-600 rounded-lg flex items-center justify-center text-white text-2xl shadow-lg">
+    <div className="h-[calc(100vh-92px)] w-full overflow-hidden flex flex-col gap-2.5 p-3 bg-indigo-50/50 rounded-xl border border-indigo-100">
+      <div className="shrink-0 flex items-center gap-3 border-b border-indigo-200 pb-2">
+        <div className="w-9 h-9 bg-indigo-600 rounded-lg flex items-center justify-center text-white text-lg shadow-sm shrink-0">
           🌟
         </div>
         <div>
-          <h3 className="text-2xl font-black text-slate-800 uppercase tracking-tighter leading-none">Bhrigu Bindu (Destiny Point)</h3>
-          <div className="text-xs font-bold text-indigo-600 uppercase tracking-widest mt-1">
+          <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight leading-none">Bhrigu Bindu (Destiny Point)</h3>
+          <div className="text-[11px] font-bold text-indigo-700 uppercase tracking-widest mt-0.5">
             Unlocking Your Ultimate Life Path
           </div>
         </div>
       </div>
 
-      <div className="prose prose-sm text-slate-700">
-        <p>
-          <strong>What is Bhrigu Bindu?</strong> Bhrigu Bindu, also known as BB or BP (Bhrigu point), signifies a crucial point in one's birth chart that determines their destiny. This point reveals one's ultimate life path, which may differ from their current career path that might not bring them financial and emotional satisfaction. However, upon reaching the activation point of their Bhrigu Bindu, their true destiny unfolds. The universe orchestrates circumstances to guide individuals towards fulfilling their life's purpose.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 bg-white rounded-xl shadow-sm border border-slate-100">
-          <div className="text-xs text-slate-500 uppercase tracking-widest mb-1">BB Position</div>
-          <div className="text-lg font-bold text-slate-800">{bb.lon.toFixed(2)}&deg; {bb.sign}</div>
+      <p className="shrink-0 text-[18pxs] text-slate-800 leading-snug">
+        <strong>What is Bhrigu Bindu?</strong> Bhrigu Bindu (BB / BP) signifies a crucial destiny point in your birth chart that reveals your ultimate life path and life&apos;s true purpose when activated.
+      </p>
+      /*
+      Bhrigu Bindu, also known as BB or BP (Bhrigu point), signifies a crucial point in one's birth chart that determines their destiny. This point reveals one's ultimate life path, which may differ from their current career path that might not bring them financial and emotional satisfaction. However, upon reaching the activation point of their Bhrigu Bindu, their true destiny unfolds. The universe orchestrates circumstances to guide individuals towards fulfilling their life's purpose.
+      */
+      <div className="shrink-0 grid grid-cols-2 gap-2.5">
+        <div className="px-3 py-2 bg-white rounded-lg shadow-2xs border border-slate-200">
+          <div className="text-[18px] text-slate-500 uppercase font-bold tracking-widest">BB Position</div>
+          <div className="text-base font-black text-slate-900">{bb.lon.toFixed(2)}&deg; {bb.sign}</div>
         </div>
-        <div className="p-4 bg-white rounded-xl shadow-sm border border-slate-100">
-          <div className="text-xs text-slate-500 uppercase tracking-widest mb-1">BB Nakshatra</div>
-          <div className="text-lg font-bold text-slate-800">{nakshatraName}</div>
+        <div className="px-3 py-2 bg-white rounded-lg shadow-2xs border border-slate-200">
+          <div className="text-[18px] text-slate-500 uppercase font-bold tracking-widest">BB Nakshatra</div>
+          <div className="text-base font-black text-slate-900">{nakshatraName}</div>
         </div>
       </div>
 
       {bbData ? (
-        <div className="mt-8">
-          <h4 className="text-lg font-bold text-slate-800 mb-4 border-b border-slate-200 pb-2">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <h4 className="shrink-0 text-sm font-bold text-slate-900 mb-2 border-b border-slate-200 pb-1">
             Destiny Careers for {nakshatraName} Nakshatra
           </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 content-start">
             {bbData.careers.map((career, idx) => (
-              <div key={idx} className="bg-white px-4 py-3 rounded-lg shadow-sm border border-slate-100 text-sm font-medium text-slate-700 flex items-start gap-2">
-                <span className="text-indigo-400 mt-0.5">&bull;</span>
+              <div key={idx} className="bg-white px-2.5 py-1.5 rounded-lg shadow-2xs border border-slate-200 text-[14px] font-medium text-slate-800 flex items-start gap-1.5">
+                <span className="text-indigo-500 font-bold">&bull;</span>
                 <span>{career}</span>
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <div className="p-4 bg-amber-50 rounded-lg text-amber-800 text-sm mt-4">
+        <div className="p-3 bg-amber-50 rounded-lg text-amber-800 text-xs">
           Detailed career analysis for {nakshatraName} Nakshatra is currently unavailable.
         </div>
       )}

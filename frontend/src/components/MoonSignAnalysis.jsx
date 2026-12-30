@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { MOON_SIGN_INTERPRETATIONS, MOON_SIGN_INTRO } from '../data/moonSignData';
 
-export default function MoonSignAnalysis({ reportData }) {
+export default function MoonSignAnalysis({ reportData, paragraphMode = false }) {
     const [data, setData] = useState(reportData || null);
     const [loading, setLoading] = useState(!reportData);
 
@@ -25,6 +25,86 @@ export default function MoonSignAnalysis({ reportData }) {
     const moonPos = positions.find(p => p.planet === "Moon");
     const moonSign = moonPos ? moonPos.sign : "Aries";
     const interpretation = MOON_SIGN_INTERPRETATIONS[moonSign] || MOON_SIGN_INTERPRETATIONS["Aries"];
+
+    if (paragraphMode) {
+        return (
+            <div className="space-y-4 font-serif text-slate-900 leading-relaxed text-[13.5px] text-justify">
+                {/* 1. Moon Sign Overview */}
+                <div>
+                    <h3 className="text-lg font-bold text-indigo-950 mb-1">
+                        {interpretation.emoji} The {moonSign} Moon (Chandra Rashi) — Element: {interpretation.element} • Ruler: {interpretation.ruler}
+                    </h3>
+                    <p className="mb-1.5"><strong>Moon Sign Essence:</strong> {MOON_SIGN_INTRO}</p>
+                    <p>{interpretation.description}</p>
+                </div>
+
+                {/* 2. Emotional Landscape & Core Needs */}
+                <div>
+                    <h4 className="text-base font-bold text-indigo-950 mb-1">Emotional Landscape & Core Inner Needs</h4>
+                    {interpretation.emotional_nature && (
+                        <p className="mb-1.5 italic">"{interpretation.emotional_nature}"</p>
+                    )}
+                    {interpretation.inner_needs && (
+                        <p><strong>Core Inner Needs:</strong> {interpretation.inner_needs}</p>
+                    )}
+                </div>
+
+                {/* 3. Emotional Strengths & Inner Challenges */}
+                {(interpretation.strengths?.length > 0 || interpretation.challenges?.length > 0) && (
+                    <div>
+                        <h4 className="text-base font-bold text-indigo-950 mb-1">Emotional Strengths & Inner Challenges</h4>
+                        <p>
+                            {interpretation.strengths?.length > 0 && (
+                                <><strong>Emotional Strengths:</strong> {interpretation.strengths.join(', ')}. </>
+                            )}
+                            {interpretation.challenges?.length > 0 && (
+                                <><strong>Inner Challenges:</strong> {interpretation.challenges.join(', ')}.</>
+                            )}
+                        </p>
+                    </div>
+                )}
+
+                {/* 4. Love, Professions, Suitable Partners & Family/Finances */}
+                {(interpretation.love_romance || interpretation.professions || interpretation.suitable_partners || interpretation.family_finances) && (
+                    <div>
+                        <h4 className="text-base font-bold text-indigo-950 mb-1">Relationships, Career & Family Dynamics</h4>
+                        {interpretation.love_romance && (
+                            <p className="mb-1.5"><strong>Love & Romance:</strong> {interpretation.love_romance}</p>
+                        )}
+                        {interpretation.professions && (
+                            <p className="mb-1.5"><strong>Professions:</strong> {interpretation.professions}</p>
+                        )}
+                        {interpretation.suitable_partners && (
+                            <p className="mb-1.5"><strong>Suitable Partners:</strong> {interpretation.suitable_partners}</p>
+                        )}
+                        {interpretation.family_finances && (
+                            <p><strong>Family & Finances:</strong> {interpretation.family_finances}</p>
+                        )}
+                    </div>
+                )}
+
+                {/* 5. Nurturing the Soul (Remedies) */}
+                {interpretation.remedies?.length > 0 && (
+                    <div>
+                        <h4 className="text-base font-bold text-indigo-950 mb-1">Nurturing the Soul (Remedies)</h4>
+                        <p>{interpretation.remedies.join('; ')}.</p>
+                    </div>
+                )}
+
+                {/* 6. Notable House Placements */}
+                {interpretation.house_placements && (
+                    <div>
+                        <h4 className="text-base font-bold text-indigo-950 mb-1">Notable House Placements for {moonSign} Moon</h4>
+                        <p>
+                            {Object.entries(interpretation.house_placements)
+                                .map(([house, desc]) => `House ${house}: ${desc}`)
+                                .join(' ')}
+                        </p>
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-[#f8fafc] text-[#1e293b] font-serif p-8">

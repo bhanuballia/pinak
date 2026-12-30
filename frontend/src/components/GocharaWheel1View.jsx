@@ -388,13 +388,11 @@ export default function GocharaWheel1View({ data }) {
         return (
             <div className="flex-1 flex flex-col justify-center items-center relative z-10 w-full min-h-[500px]">
                 <div className="absolute top-0 flex justify-center w-full z-20">
-                    <div className="bg-white border-2 border-[#005c99] rounded-[15px] px-4 py-2 font-serif text-[#005c99] text-[14px] shadow-sm whitespace-nowrap">
-                        Inner: Birth Chart - Outer: Gochara<br />(Transits)
-                    </div>
+
                 </div>
 
-                <div className="flex-1 flex flex-col justify-center max-w-[100%] items-center mt-12 w-full drop-shadow-sm">
-                    <svg width="100%" height="100%" viewBox="-40 -40 1080 1080" style={{ overflow: 'visible', maxWidth: '500px', maxHeight: '500px' }}>
+                <div className="h-full w-full flex items-center justify-center drop-shadow-sm p-1">
+                    <svg viewBox="-40 -40 1080 1080" className="w-full h-full max-w-full max-h-full">
                         {/* Circles */}
                         <circle cx={cx} cy={cy} r={rOuter + 70} fill="#fdfaf3" stroke="#000080" strokeWidth="2" />
                         <circle cx={cx} cy={cy} r={rOuter} fill="#fdfaf3" stroke="#000080" strokeWidth="2" />
@@ -464,9 +462,9 @@ export default function GocharaWheel1View({ data }) {
     };
 
     return (
-        <div className="min-h-screen w-full flex flex-col font-serif overflow-y-auto bg-[#ffc0cb]">
-            {/* Top row: Time Control Engine */}
-            <div className="w-full p-2 flex justify-center bg-[#1a1a2e] border-b border-[#333]">
+        <div className="h-screen w-screen flex flex-col font-serif overflow-hidden bg-[#ffc0cb]">
+            {/* Top row: Time Control Engine + Wheel Legend */}
+            <div className="shrink-0 w-full px-3 py-1 flex flex-wrap items-center justify-center gap-4 bg-[#1a1a2e] border-b border-[#333]">
                 <CompactTransitControl
                     lat={data?.basic_details?.lat || 28.6}
                     lon={data?.basic_details?.lon || 77.2}
@@ -475,115 +473,115 @@ export default function GocharaWheel1View({ data }) {
                         setTimeControlledDate(dt);
                     }}
                 />
+                <div className="bg-white border-2 border-[#00008b] rounded-[12px] px-3 py-1 font-serif font-bold text-[#00008b] text-[13px] shadow-sm whitespace-nowrap">
+                    Inner: Birth Chart - Outer: Gochara (Transits)
+                </div>
             </div>
 
-            {/* Main content */}
-            <div className="flex-1 flex flex-col p-2 w-full">
-                {/* Top Row */}
-                <div className="flex flex-row flex-1 min-h-[450px] mb-2 gap-2">
-
-                    <div className="flex-[1.2] flex flex-col h-[500px]">
-                        <div className="px-2 py-0 text-lg text-[#00008b] font-medium bg-white mb-1" style={{ borderRadius: '15px', border: '2px solid #005c99' }}>
+            {/* Single-Screen Main Content: Left (Chart + 4 Tables) | Right (Full-Height Gochar Wheel Chakra) */}
+            <div className="flex-1 min-h-0 grid grid-cols-12 gap-6 p-2 w-full overflow-hidden">
+                {/* Left 6 Cols: Gochara Chart on top + 2×2 Data Boxes below */}
+                <div className="col-span-6 min-h-0 flex flex-col gap-1.5 overflow-hidden">
+                    {/* Top: Gochara (Transits) Chart (44% height) */}
+                    <div className="flex-[44] min-h-0 flex flex-col overflow-hidden">
+                        <div className="shrink-0 px-2 py-0 text-sm text-[#00008b] font-bold bg-white mb-1" style={{ borderRadius: '15px', border: '1.5px solid #005c99' }}>
                             Gochara (Transits)
                         </div>
-                        <div className="flex-1 relative bg-[#fdfbf7] border-2 border-[#00008b]">
+                        <div className="flex-1 min-h-0 relative bg-[#fdfbf7] border-2 border-[#00008b] overflow-hidden">
                             <div className="absolute inset-0 p-1">
-                                {/* We use getTransitHouses() so the chart plots Transiting planets inside Natal houses */}
                                 <ZodiacChart houses={getTransitHouses()} variant="legacy" defaultRect={true} scaleText={1.5} />
                             </div>
                         </div>
                     </div>
 
-                    {/* Right: Wheel Chart */}
-                    <div className="flex-1 flex flex-col items-center justify-center">
-                        {renderWheel()}
+                    {/* Bottom: 4 Data Boxes in 2×2 Grid (56% height) */}
+                    <div className="flex-[56] min-h-0 grid grid-cols-2 grid-rows-2 gap-1.5 overflow-hidden">
+                        {/* Box 1: Gochara Data */}
+                        <div className="min-h-0 bg-white border border-[#005c99] rounded-sm shadow-sm flex flex-col text-[11px] overflow-hidden">
+                            <div className="shrink-0 border-b border-[#005c99] px-2 py-0 text-xs text-[#005c99] font-bold bg-white text-center" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
+                                Gochara (Transits) Gochara data
+                            </div>
+                            <div className="p-1 overflow-y-auto flex-1 leading-tight">
+                                <table className="w-full text-left">
+                                    <tbody>
+                                        {gocharaDataList.map((row, idx) => (
+                                            <tr key={idx}>
+                                                <td className="pr-2 w-24 align-top text-[12px] font-semibold">{row.label}</td>
+                                                <td className="truncate text-[12px]">{row.val}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Box 2: Transits Planets */}
+                        <div className="min-h-0 bg-white border border-[#005c99] rounded-sm shadow-sm flex flex-col text-[11px] overflow-hidden">
+                            <div className="shrink-0 border-b border-[#005c99] px-2 py-0 text-xs text-[#005c99] font-bold bg-white text-center" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
+                                Gochara (Transits)
+                            </div>
+                            <div className="p-1 overflow-y-auto flex-1 leading-tight">
+                                <table className="w-full text-left">
+                                    <tbody>
+                                        {transitsPlanetsList.map((row, idx) => (
+                                            <tr key={idx}>
+                                                <td className="px-1 text-[12px] font-bold" style={{ color: PLANET_COLORS[getPName(row.p)] }}>{row.p}</td>
+                                                <td className="px-1 text-[12px]">{row.deg}</td>
+                                                <td className="px-1 text-[12px]">{row.nak}</td>
+                                                <td className="px-1 text-[12px]">{row.val}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Box 3: Kakshas */}
+                        <div className="min-h-0 bg-white border border-[#005c99] rounded-sm shadow-sm flex flex-col text-[11px] overflow-hidden">
+                            <div className="shrink-0 border-b border-[#005c99] px-2 py-0 text-xs text-[#005c99] font-bold bg-white text-center" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
+                                Gochara (Transits) Kakshas
+                            </div>
+                            <div className="p-1 overflow-y-auto flex-1 leading-tight">
+                                <table className="w-full text-left text-[#00008b]">
+                                    <thead>
+                                        <tr className="border-b border-gray-400 italic">
+                                            <th className="font-normal px-1"></th>
+                                            <th className="font-normal text-[12px]">Kaks.</th>
+                                            <th className="font-normal text-[12px]">Ash.</th>
+                                            <th className="font-normal text-[12px]">Sarv.</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {kakshaData.map((row, idx) => (
+                                            <tr key={idx}>
+                                                <td className="px-1 text-[12px] font-bold" style={{ color: PLANET_COLORS[getPName(row.p)] }}>{row.p}</td>
+                                                <td className="px-1 text-[12px]">{row.kaks}</td>
+                                                <td className="px-1 text-[12px]">{row.ash}</td>
+                                                <td className="px-1 text-[12px]">{row.sarv}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Box 4: Birth data */}
+                        <div className="min-h-0 bg-white border border-[#005c99] rounded-sm shadow-sm flex flex-col text-[11px] overflow-hidden">
+                            <div className="shrink-0 border-b border-[#005c99] px-2 py-0 text-xs text-[#005c99] font-bold bg-white text-center" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
+                                Gochara (Transits) Birth data
+                            </div>
+                            <div className="p-1 overflow-y-auto flex-1 flex flex-col items-center justify-center leading-tight text-center text-[12px] text-[#00008b]">
+                                {birthInfo.map((line, idx) => (
+                                    <div key={idx}>{line}</div>
+                                ))}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                {/* Bottom Row: 4 Data Boxes */}
-                <div className="flex flex-row justify-between h-[250px] gap-2">
-
-                    {/* Box 1: Gochara Data */}
-                    <div className="flex-1 bg-white border border-[#005c99] rounded-sm shadow-sm flex flex-col text-[11px] overflow-hidden">
-                        <div className="border-b border-[#005c99] px-2 py-0 text-base text-[#005c99] font-medium bg-white text-center" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
-                            Gochara (Transits) Gochara data
-                        </div>
-                        <div className="p-1 overflow-y-auto flex-1 leading-tight">
-                            <table className="w-full text-left">
-                                <tbody>
-                                    {gocharaDataList.map((row, idx) => (
-                                        <tr key={idx}>
-                                            <td className="pr-2 w-24 align-top text-[14px]">{row.label}</td>
-                                            <td className="truncate text-[14px]">{row.val}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    {/* Box 2: Transits Planets */}
-                    <div className="flex-1 bg-white border border-[#005c99] rounded-sm shadow-sm flex flex-col text-[11px] overflow-hidden">
-                        <div className="border-b border-[#005c99] px-2 py-0 text-base text-[#005c99] font-medium bg-white text-center" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
-                            Gochara (Transits)
-                        </div>
-                        <div className="p-1 overflow-y-auto flex-1 leading-tight">
-                            <table className="w-full text-left">
-                                <tbody>
-                                    {transitsPlanetsList.map((row, idx) => (
-                                        <tr key={idx}>
-                                            <td className="px-1 text-[14px]" style={{ color: PLANET_COLORS[getPName(row.p)] }}>{row.p}</td>
-                                            <td className="px-1 text-[14px]">{row.deg}</td>
-                                            <td className="px-1 text-[14px]">{row.nak}</td>
-                                            <td className="px-1 text-[14px]">{row.val}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    {/* Box 3: Kakshas */}
-                    <div className="flex-1 bg-white border border-[#005c99] rounded-sm shadow-sm flex flex-col text-[11px] overflow-hidden">
-                        <div className="border-b border-[#005c99] px-2 py-0 text-base text-[#005c99] font-medium bg-white text-center" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
-                            Gochara (Transits) Kakshas
-                        </div>
-                        <div className="p-1 overflow-y-auto flex-1 leading-tight">
-                            <table className="w-full text-left text-[#00008b]">
-                                <thead>
-                                    <tr className="border-b border-gray-400 italic">
-                                        <th className="font-normal px-1"></th>
-                                        <th className="font-normal text-[14px]">Kaks.</th>
-                                        <th className="font-normal text-[14px]">Ash.</th>
-                                        <th className="font-normal text-[14px]">Sarv.</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {kakshaData.map((row, idx) => (
-                                        <tr key={idx}>
-                                            <td className="px-1 text-[14px]" style={{ color: PLANET_COLORS[getPName(row.p)] }}>{row.p}</td>
-                                            <td className="px-1 text-[14px]">{row.kaks}</td>
-                                            <td className="px-1 text-[14px]">{row.ash}</td>
-                                            <td className="px-1 text-[14px]">{row.sarv}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    {/* Box 4: Birth data */}
-                    <div className="flex-1 bg-white border border-[#005c99] rounded-sm shadow-sm flex flex-col text-[11px] overflow-hidden">
-                        <div className="border-b border-[#005c99] px-2 py-0 text-base text-[#005c99] font-medium bg-white text-center" style={{ borderRadius: '15px', margin: '2px', border: '1px solid #005c99' }}>
-                            Gochara (Transits) Birth data
-                        </div>
-                        <div className="p-1 overflow-y-auto flex-1 flex flex-col items-center justify-center leading-tight text-center sm:text-[12px] md:text-[14px] text-[#00008b]">
-                            {birthInfo.map((line, idx) => (
-                                <div key={idx}>{line}</div>
-                            ))}
-                        </div>
-                    </div>
-
+                {/* Right 6 Cols: Full-Height Gochar Wheel Chakra */}
+                <div className="col-span-5 min-h-0 h-full flex items-center justify-center overflow-hidden">
+                    {renderWheel()}
                 </div>
             </div>
         </div>

@@ -4,7 +4,7 @@ import { BPHS_FIRST_HOUSE_RULES, SIGN_LORDS, SIGN_NAMES, MALEFIC_PLANETS, BENEFI
 import { BPHS_BHAVA_LORDS_RULES } from '../data/bphsBhavaLords';
 
 
-export default function AscendantAnalysis({ reportData }) {
+export default function AscendantAnalysis({ reportData, paragraphMode = false }) {
     const [data, setData] = useState(reportData || null);
     const [loading, setLoading] = useState(!reportData);
     const [selectedPlanet, setSelectedPlanet] = useState(null);
@@ -98,6 +98,192 @@ export default function AscendantAnalysis({ reportData }) {
     // Standard Vedic charts provide cusp degree or planet degrees. If degree is missing, we default to decanate 1.
     const ascDegreeInfo = houses[1]?.cusp_deg || 0;
     const decanateNum = ascDegreeInfo < 10 ? 1 : ascDegreeInfo < 20 ? 2 : 3;
+
+    if (paragraphMode) {
+        const lagnaLordRule = ascLordHouse ? BPHS_BHAVA_LORDS_RULES.LagnaLord[ascLordHouse] : null;
+        const activeDecanate = BPHS_FIRST_HOUSE_RULES.decanatesAndLimbs.decanateDetails[decanateNum];
+
+        return (
+            <div className="space-y-4 font-serif text-slate-900 leading-relaxed text-[13.5px] text-justify">
+                {/* 1. Ascendant Identity & Ruling Planet */}
+                <div>
+                    <h3 className="text-lg font-bold text-indigo-950 mb-1">
+                        {interpretation.emoji} The {ascendantSign} Ascendant (Lagna) — Element: {interpretation.element} • Ruler: {interpretation.ruler}
+                    </h3>
+                    <p className="mb-1.5"><strong>Technical Insight:</strong> {ASCENDANT_INTRO}</p>
+                    <p className="mb-1.5">{interpretation.description}</p>
+                    {interpretation.ruler_info && (
+                        <p className="italic"><strong>Ruler Dynamics:</strong> {interpretation.ruler_info}</p>
+                    )}
+                </div>
+
+                {/* 2. Lagna Lord Placement (BPHS Ch. 24) */}
+                {lagnaLordRule && (
+                    <div>
+                        <h4 className="text-base font-bold text-indigo-950 mb-1">
+                            Lagna Lord ({ascLord}) in House {ascLordHouse} — BPHS Chapter 24
+                        </h4>
+                        <p className="mb-1 italic">"{lagnaLordRule.result}"</p>
+                        {lagnaLordRule.notes && (
+                            <p><strong>Sastra Notes:</strong> {lagnaLordRule.notes}</p>
+                        )}
+                    </div>
+                )}
+
+                {/* 3. Soul Personality & Gender Traits */}
+                <div>
+                    <h4 className="text-base font-bold text-indigo-950 mb-1">Soul Personality & Temperament</h4>
+                    {interpretation.personality && (
+                        <p className="mb-1.5 italic">"{interpretation.personality}"</p>
+                    )}
+                    {interpretation.detailed_personality && (
+                        <p className="mb-1.5">
+                            {Object.entries(interpretation.detailed_personality)
+                                .map(([k, v]) => `${k}: ${v}`)
+                                .join(' ')}
+                        </p>
+                    )}
+                    {interpretation.gender_traits && (
+                        <p>
+                            <strong>Male Traits:</strong> {interpretation.gender_traits.Male}{' '}
+                            <strong>Female Traits:</strong> {interpretation.gender_traits.Female}
+                        </p>
+                    )}
+                </div>
+
+                {/* 4. Physical, Vitality, Strengths & Growth Areas */}
+                <div>
+                    <h4 className="text-base font-bold text-indigo-950 mb-1">Physical Constitution, Strengths & Growth Areas</h4>
+                    {interpretation.physical_traits && (
+                        <p className="mb-1.5"><strong>Physical Traits:</strong> {interpretation.physical_traits}</p>
+                    )}
+                    {interpretation.health_vitality && (
+                        <p className="mb-1.5"><strong>Health & Vitality:</strong> {interpretation.health_vitality}</p>
+                    )}
+                    {(interpretation.strengths?.length > 0 || interpretation.challenges?.length > 0) && (
+                        <p>
+                            {interpretation.strengths?.length > 0 && (
+                                <><strong>Core Strengths:</strong> {interpretation.strengths.join(', ')}. </>
+                            )}
+                            {interpretation.challenges?.length > 0 && (
+                                <><strong>Growth Areas:</strong> {interpretation.challenges.join(', ')}.</>
+                            )}
+                        </p>
+                    )}
+                </div>
+
+                {/* 5. Love, Career & Psychology */}
+                <div>
+                    <h4 className="text-base font-bold text-indigo-950 mb-1">Love, Career & Psychological Profile</h4>
+                    {interpretation.love_life && (
+                        <p className="mb-1.5">
+                            <strong>Love & Relations:</strong> {interpretation.love_life.Description}
+                            {interpretation.love_life.Compatibility?.length > 0 && (
+                                <> <em>Best Compatibility:</em> {interpretation.love_life.Compatibility.join(', ')}.</>
+                            )}
+                        </p>
+                    )}
+                    {interpretation.career && (
+                        <p className="mb-1.5"><strong>Career Prospects:</strong> {interpretation.career}</p>
+                    )}
+                    {interpretation.psychological_traits && (
+                        <p>
+                            <strong>Psychology:</strong>{' '}
+                            {Object.entries(interpretation.psychological_traits)
+                                .map(([k, v]) => `${k} — ${v}`)
+                                .join(' ')}
+                        </p>
+                    )}
+                </div>
+
+                {/* 6. Planetary Dynamics Specific to Sign */}
+                {interpretation.planetary_impacts && (
+                    <div>
+                        <h4 className="text-base font-bold text-indigo-950 mb-1">Planetary Dynamics for {ascendantSign} Ascendant</h4>
+                        <p>
+                            {Object.entries(interpretation.planetary_impacts)
+                                .map(([pName, pDesc]) => `${pName}: ${pDesc}`)
+                                .join(' ')}
+                        </p>
+                    </div>
+                )}
+
+                {/* 7. Planets in 1st House */}
+                {planetsInFirst.length > 0 && (
+                    <div>
+                        <h4 className="text-base font-bold text-indigo-950 mb-1">
+                            Chart-Specific Influences — Planets in 1st House ({planetsInFirst.join(', ')})
+                        </h4>
+                        {planetsInFirst.map((pName) => {
+                            const pData = ASCENDANT_PLANETS_1ST_HOUSE[pName];
+                            if (!pData) return null;
+                            return (
+                                <p key={pName} className="mb-1.5">
+                                    <strong>{pName} in 1st House:</strong> {pData.effect}
+                                    {pData.vitality ? ` Vitality Impact: ${pData.vitality}` : ''}
+                                </p>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {/* 8. Classical BPHS Chapter 12 Shloka Analysis */}
+                <div>
+                    <h4 className="text-base font-bold text-indigo-950 mb-1">
+                        Brihat Parasara Hora Sastra — Chapter 12 (First House Diagnostics)
+                    </h4>
+                    <p className="mb-1.5">
+                        <strong>{BPHS_FIRST_HOUSE_RULES.physicalComforts.title} ({physicalComfortsStatus === "diminished" ? "Afflicted" : "Fortified"}):</strong>{' '}
+                        "{BPHS_FIRST_HOUSE_RULES.physicalComforts.english}" Ascendant Lord ({ascLord}) is placed in House {ascLordHouse || '?'}.
+                        {isLordInDusthana ? " Since the Lord is in a dusthana house (6th/8th/12th), physical comforts may encounter blockages." : " Placed favorably outside dusthana houses."}
+                        {hasLordMaleficConj ? " It is conjunct malefic planets, indicating physical challenges." : " Safe from malefic conjunctions."}
+                    </p>
+                    <p className="mb-1.5">
+                        <strong>{BPHS_FIRST_HOUSE_RULES.bodilyHealth.title} ({healthAlertActive ? "Active Alert" : "Neutral"}):</strong>{' '}
+                        "{BPHS_FIRST_HOUSE_RULES.bodilyHealth.english}" {hasAscMalefic ? "Malefics are present in your 1st house." : "No malefics in the 1st house."}
+                        {hasMoonMalefic ? " Malefics are conjunct your Moon, requiring conscious wellness efforts." : " Moon is free from malefic conjunction."}
+                    </p>
+                    <p className="mb-1.5">
+                        <strong>{BPHS_FIRST_HOUSE_RULES.bodilyBeauty.title} ({hasAscBenefic ? "Charming Aura" : "Standard"}):</strong>{' '}
+                        "{BPHS_FIRST_HOUSE_RULES.bodilyBeauty.english}" {hasAscBenefic ? "A benefic planet is placed in your Ascendant, conferring bodily charm and visual grace." : "No major benefic occupies the Ascendant directly."}
+                    </p>
+                    <p className="mb-1.5">
+                        <strong>{BPHS_FIRST_HOUSE_RULES.otherBenefits.title} ({otherBenefitsActive ? "Royal Marks Active" : "Neutral"}):</strong>{' '}
+                        "{BPHS_FIRST_HOUSE_RULES.otherBenefits.english}" {isLordInKendraTrikona ? "Ascendant Lord is in a Kendra/Trikona (fortunate placement)." : "Ascendant Lord is in a non-kendra/trikona house."}
+                        {isJupiterKendraTrikona || isVenusKendraTrikona ? " Benefics (Jupiter/Venus) are in Kendra or Trikona, supporting wisdom, wealth, and status." : ""}
+                    </p>
+                    {(coiledBirthActive || twinsBirthActive || nurturedActive) && (
+                        <p className="mb-1.5">
+                            <strong>Flagged Classical Yogas:</strong>{' '}
+                            {coiledBirthActive && `${BPHS_FIRST_HOUSE_RULES.coiledBirth.title}: "${BPHS_FIRST_HOUSE_RULES.coiledBirth.english}" `}
+                            {twinsBirthActive && `${BPHS_FIRST_HOUSE_RULES.birthOfTwins.title}: "${BPHS_FIRST_HOUSE_RULES.birthOfTwins.english}" `}
+                            {nurturedActive && `${BPHS_FIRST_HOUSE_RULES.nurturedByThreeMothers.title}: "${BPHS_FIRST_HOUSE_RULES.nurturedByThreeMothers.english}"`}
+                        </p>
+                    )}
+                    <p className="mb-1.5">
+                        <strong>{BPHS_FIRST_HOUSE_RULES.decanatesAndLimbs.title} (Cusp {ascDegreeInfo.toFixed(2)}° — Decanate {decanateNum}):</strong>{' '}
+                        "{BPHS_FIRST_HOUSE_RULES.decanatesAndLimbs.english}"{' '}
+                        {activeDecanate && (
+                            <>Active Decanate ({activeDecanate.description}): {activeDecanate.mapping.map(m => `${m.house} → ${m.part}`).join('; ')}.</>
+                        )}
+                    </p>
+                    <p>
+                        <strong>{BPHS_FIRST_HOUSE_RULES.limbsAffected.title}:</strong> "{BPHS_FIRST_HOUSE_RULES.limbsAffected.english}"
+                    </p>
+                </div>
+
+                {/* 9. Empowerment Remedies */}
+                {interpretation.remedies?.length > 0 && (
+                    <div>
+                        <h4 className="text-base font-bold text-indigo-950 mb-1">Empowerment Remedies</h4>
+                        <p>
+                            To align and harmonize your {ascendantSign} Ascendant energy, classical guidance recommends: {interpretation.remedies.join('; ')}.
+                        </p>
+                    </div>
+                )}
+            </div>
+        );
+    }
 
 
     return (

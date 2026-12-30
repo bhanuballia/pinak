@@ -128,104 +128,121 @@ export default function KrishanaMurthySignificators({ formData }) {
       balDasha = "Available in Dasha section";
   }
 
+  const rulingItems = [
+    { label: 'Day Lord', val: data.ruling_planets.day_lord },
+    { label: 'Lagna Lord', val: data.ruling_planets.lagna_lord },
+    { label: 'Lagna Nak', val: data.ruling_planets.lagna_nak_lord },
+    { label: 'Lagna Sub', val: data.ruling_planets.lagna_sub_lord },
+    { label: 'Moon Rashi', val: data.ruling_planets.moon_rashi_lord },
+    { label: 'Moon Nak', val: data.ruling_planets.moon_nak_lord },
+    { label: 'Moon Sub', val: data.ruling_planets.moon_sub_lord },
+  ];
+
   return (
-    <div className="w-full max-w-4xl mx-auto bg-white p-4 md:p-8 border font-serif text-black">
-      <h2 className="text-xl md:text-2xl text-red-700 text-center mb-6 pb-2 border-b-2 border-red-700 font-bold">
-        Krishnamurti Paddhati
-      </h2>
-
-      {/* House Significators */}
-      <h3 className="text-center text-red-700 font-bold mb-4 text-lg">Significations of the Houses</h3>
-      <div className="mb-10 overflow-x-auto">
-        <table className="w-full text-sm border-t-2 border-b-2 border-red-700 text-center">
-          <thead>
-            <tr className="border-b border-gray-400 bg-orange-100">
-              <th className="py-2 px-2 text-left w-24">House</th>
-              <th className="py-2 px-2">Planets in nak.<br/>of occupants</th>
-              <th className="py-2 px-2">Occupants</th>
-              <th className="py-2 px-2">Planets in nak.<br/>of cusp sign lord</th>
-              <th className="py-2 px-2">Cusp sign lord</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[1,2,3,4,5,6,7,8,9,10,11,12].map(h => {
-              const sig = data.significators[h] || { A: [], B: [], C: [], D: [] };
-              
-              return (
-                <tr key={h} className="">
-                  <td className="py-1 px-2 text-left">{h}. {ordinals[h-1]}</td>
-                  <td className="py-1 px-2">{sig.A.map((p,i) => <span key={i} style={{color: getPlanetColor(p)}}>{getPlanetShort(p)}{i < sig.A.length-1 ? ',' : ''}</span>)}</td>
-                  <td className="py-1 px-2">{sig.B.map((p,i) => <span key={i} style={{color: getPlanetColor(p)}}>{getPlanetShort(p)}{i < sig.B.length-1 ? ',' : ''}</span>)}</td>
-                  <td className="py-1 px-2">{sig.C.map((p,i) => <span key={i} style={{color: getPlanetColor(p)}}>{getPlanetShort(p)}{i < sig.C.length-1 ? ',' : ''}</span>)}</td>
-                  <td className="py-1 px-2">{sig.D.map((p,i) => <span key={i} style={{color: getPlanetColor(p)}}>{getPlanetShort(p)}{i < sig.D.length-1 ? ',' : ''}</span>)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Planet Significators */}
-      <h3 className="text-center text-red-700 font-bold mb-4 text-lg">Houses Signified by Planets</h3>
-      <div className="mb-10 overflow-x-auto">
-        <table className="w-full text-sm border-t-2 border-b-2 border-red-700 text-center">
-          <thead>
-            <tr className="border-b border-gray-400 bg-orange-100">
-              <th className="py-2 px-2 text-left w-24">Planet</th>
-              <th colSpan="4" className="py-1 border-b border-gray-400">Planets as significators of houses</th>
-            </tr>
-            <tr className="border-b border-gray-400 bg-orange-100">
-              <th className="py-2 px-2"></th>
-              <th className="py-2 px-2 w-1/4">Very strong<br/>significator</th>
-              <th className="py-2 px-2 w-1/4">Strong<br/>significator</th>
-              <th className="py-2 px-2 w-1/4">Normal<br/>significator</th>
-              <th className="py-2 px-2 w-1/4">Weak<br/>significator</th>
-            </tr>
-          </thead>
-          <tbody>
-            {["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"].map(p => {
-              const sig = data.planet_significators[p] || { A: [], B: [], C: [], D: [] };
-              return (
-                <tr key={p}>
-                  <td className="py-1 px-2 text-left font-bold" style={{color: PLANET_COLORS[p]}}>{p}</td>
-                  <td className="py-1 px-2">{sig.A.join(" ")}</td>
-                  <td className="py-1 px-2">{sig.B.join(" ")}</td>
-                  <td className="py-1 px-2">{sig.C.join(" ")}</td>
-                  <td className="py-1 px-2">{sig.D.join(" ")}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Ruling Planets & Info */}
-      <div className="flex flex-col md:flex-row gap-8">
-        <div className="flex-1">
-          <h3 className="text-center text-red-700 font-bold mb-2 border-b border-red-700 pb-1">Ruling Planets</h3>
-          <table className="w-full text-sm">
-            <tbody>
-              <tr><td className="py-1">Day lord</td><td className="py-1">: <span className="font-bold" style={{color: getPlanetColor(data.ruling_planets.day_lord)}}>{data.ruling_planets.day_lord}</span></td></tr>
-              <tr><td className="py-1">Lagna lord</td><td className="py-1">: <span className="font-bold" style={{color: getPlanetColor(data.ruling_planets.lagna_lord)}}>{data.ruling_planets.lagna_lord}</span></td></tr>
-              <tr><td className="py-1">Lagna Nak Lord</td><td className="py-1">: <span className="font-bold" style={{color: getPlanetColor(data.ruling_planets.lagna_nak_lord)}}>{data.ruling_planets.lagna_nak_lord}</span></td></tr>
-              <tr><td className="py-1">Lagna Sub Lord</td><td className="py-1">: <span className="font-bold" style={{color: getPlanetColor(data.ruling_planets.lagna_sub_lord)}}>{data.ruling_planets.lagna_sub_lord}</span></td></tr>
-              <tr><td className="py-1">Moon Rashi lord</td><td className="py-1">: <span className="font-bold" style={{color: getPlanetColor(data.ruling_planets.moon_rashi_lord)}}>{data.ruling_planets.moon_rashi_lord}</span></td></tr>
-              <tr><td className="py-1">Moon Nak. lord</td><td className="py-1">: <span className="font-bold" style={{color: getPlanetColor(data.ruling_planets.moon_nak_lord)}}>{data.ruling_planets.moon_nak_lord}</span></td></tr>
-              <tr><td className="py-1">Moon Sub lord</td><td className="py-1">: <span className="font-bold" style={{color: getPlanetColor(data.ruling_planets.moon_sub_lord)}}>{data.ruling_planets.moon_sub_lord}</span></td></tr>
-            </tbody>
-          </table>
+    <div className="h-screen max-h-full w-full overflow-hidden bg-slate-50 p-2.5 md:p-3 font-sans text-slate-900 flex flex-col gap-2.5">
+      {/* Compact Header Bar */}
+      <header className="shrink-0 bg-white rounded-xl border border-red-200 shadow-xs px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base md:text-lg font-black text-red-800 uppercase tracking-wide leading-tight">
+            Krishnamurti Paddhati — KP Significators & Ruling Planets
+          </h2>
         </div>
-        <div className="flex-1 mt-6 md:mt-0 md:pl-8">
-            <div className="border-t border-red-700 md:border-none pt-4 md:pt-8 h-full flex flex-col justify-end">
-                <table className="w-full text-sm">
-                    <tbody>
-                    <tr><td className="py-1">Fortuna</td><td className="py-1">: {dToDms(data.fortuna)}</td></tr>
-                    <tr><td className="py-1">Bal. of dasha</td><td className="py-1">: {balDasha}</td></tr>
-                    <tr><td className="py-1">KP Ayanamsha</td><td className="py-1">: {formatAyanamsha(data.ayanamsha)}</td></tr>
-                    </tbody>
-                </table>
-                <div className="border-b border-red-700 mt-2"></div>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+          <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-950 font-mono">
+            Fortuna: {dToDms(data.fortuna)}
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-900 font-mono">
+            KP Ayanamsha: {formatAyanamsha(data.ayanamsha)}
+          </span>
+        </div>
+      </header>
+
+      {/* Main 12-Column Side-by-Side Tables */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 overflow-hidden">
+        {/* Left 6 Cols: Significations of the Houses */}
+        <div className="lg:col-span-6 min-h-0 bg-white rounded-xl border border-red-200 shadow-xs flex flex-col overflow-hidden">
+          <div className="shrink-0 bg-red-800 text-white px-3 py-1.5 text-xs font-black uppercase tracking-wider text-center">
+            Significations of the Houses (12 Bhavas)
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+            <table className="w-full text-xs text-center border-collapse">
+              <thead className="sticky top-0 bg-orange-100 text-red-950 border-b border-red-300 z-10">
+                <tr>
+                  <th className="py-1.5 px-2 text-left font-black">House</th>
+                  <th className="py-1.5 px-1.5 font-bold leading-tight">A · Nak. of<br />Occupants</th>
+                  <th className="py-1.5 px-1.5 font-bold">B · Occupants</th>
+                  <th className="py-1.5 px-1.5 font-bold leading-tight">C · Nak. of<br />Cusp Lord</th>
+                  <th className="py-1.5 px-1.5 font-bold leading-tight">D · Cusp<br />Lord</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {[1,2,3,4,5,6,7,8,9,10,11,12].map(h => {
+                  const sig = data.significators[h] || { A: [], B: [], C: [], D: [] };
+                  return (
+                    <tr key={h} className="hover:bg-orange-50/50">
+                      <td className="py-1 px-2 text-left font-bold text-slate-800 whitespace-nowrap">{h}. {ordinals[h-1]}</td>
+                      <td className="py-1 px-1.5 font-bold">{sig.A.map((p,i) => <span key={i} style={{color: getPlanetColor(p)}}>{getPlanetShort(p)}{i < sig.A.length-1 ? ', ' : ''}</span>)}</td>
+                      <td className="py-1 px-1.5 font-bold">{sig.B.map((p,i) => <span key={i} style={{color: getPlanetColor(p)}}>{getPlanetShort(p)}{i < sig.B.length-1 ? ', ' : ''}</span>)}</td>
+                      <td className="py-1 px-1.5 font-bold">{sig.C.map((p,i) => <span key={i} style={{color: getPlanetColor(p)}}>{getPlanetShort(p)}{i < sig.C.length-1 ? ', ' : ''}</span>)}</td>
+                      <td className="py-1 px-1.5 font-bold">{sig.D.map((p,i) => <span key={i} style={{color: getPlanetColor(p)}}>{getPlanetShort(p)}{i < sig.D.length-1 ? ', ' : ''}</span>)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Right 6 Cols: Houses Signified by Planets */}
+        <div className="lg:col-span-6 min-h-0 bg-white rounded-xl border border-red-200 shadow-xs flex flex-col overflow-hidden">
+          <div className="shrink-0 bg-red-800 text-white px-3 py-1.5 text-xs font-black uppercase tracking-wider text-center">
+            Houses Signified by Planets (9 Grahas)
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+            <table className="w-full text-xs text-center border-collapse">
+              <thead className="sticky top-0 bg-orange-100 text-red-950 border-b border-red-300 z-10">
+                <tr>
+                  <th className="py-1.5 px-2 text-left font-black">Planet</th>
+                  <th className="py-1.5 px-1.5 font-bold leading-tight">Very Strong<br />(Level 1)</th>
+                  <th className="py-1.5 px-1.5 font-bold leading-tight">Strong<br />(Level 2)</th>
+                  <th className="py-1.5 px-1.5 font-bold leading-tight">Normal<br />(Level 3)</th>
+                  <th className="py-1.5 px-1.5 font-bold leading-tight">Weak<br />(Level 4)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"].map(p => {
+                  const sig = data.planet_significators[p] || { A: [], B: [], C: [], D: [] };
+                  return (
+                    <tr key={p} className="hover:bg-orange-50/50">
+                      <td className="py-1.5 px-2 text-left font-black whitespace-nowrap" style={{color: PLANET_COLORS[p]}}>{p}</td>
+                      <td className="py-1.5 px-1.5 font-mono font-bold text-emerald-800">{sig.A.join(" ") || '—'}</td>
+                      <td className="py-1.5 px-1.5 font-mono font-semibold text-blue-800">{sig.B.join(" ") || '—'}</td>
+                      <td className="py-1.5 px-1.5 font-mono text-slate-700">{sig.C.join(" ") || '—'}</td>
+                      <td className="py-1.5 px-1.5 font-mono text-slate-500">{sig.D.join(" ") || '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Ruling Planets Strip */}
+      <div className="shrink-0 bg-white rounded-xl border border-red-200 shadow-xs px-3 py-2">
+        <div className="flex items-center justify-between mb-1.5">
+          <span className="text-[10px] font-black uppercase tracking-widest text-red-800">Ruling Planets (RP)</span>
+          <span className="text-[10px] text-slate-500 font-semibold">Bal. of Dasha: {balDasha}</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+          {rulingItems.map((item) => (
+            <div key={item.label} className="bg-orange-50/70 border border-orange-200 rounded-lg px-2 py-1.5 text-center">
+              <div className="text-[9px] font-bold uppercase text-slate-500 leading-none">{item.label}</div>
+              <div className="text-xs font-black mt-1 leading-none" style={{ color: getPlanetColor(item.val) }}>
+                {item.val || '—'}
+              </div>
             </div>
+          ))}
         </div>
       </div>
     </div>

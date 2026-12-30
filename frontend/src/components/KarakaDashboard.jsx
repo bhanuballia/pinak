@@ -29,18 +29,20 @@ export default function KarakaDashboard() {
   }
 
   return (
-    <div className="p-8 w-full max-w-full mx-auto bg-white rounded-[2rem] border border-slate-200 shadow-xl overflow-y-auto">
-      <h1 className="text-3xl font-serif italic uppercase mb-6 text-indigo-900">
-        7 Karaka Report
-      </h1>
-      <p className="text-sm text-indigo-700 italic mb-8">
-        Jaimini analysis indicating strong karmic evolution across soul destiny and life path.
-      </p>
+    <div className="h-[calc(100vh-92px)] w-full max-w-full mx-auto bg-white p-3 rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col gap-2">
+      <div className="shrink-0 flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-1.5">
+        <h1 className="text-xl font-serif italic uppercase font-black text-indigo-900 leading-none">
+          7 Karaka Report
+        </h1>
+        <p className="text-xs text-indigo-700 italic">
+          Jaimini analysis indicating strong karmic evolution across soul destiny and life path.
+        </p>
+      </div>
 
-      {/* Chart Section */}
-      <div className="mb-10 bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
-        <h2 className="text-xl font-bold text-slate-800 mb-6">Illustrative 7 Karaka planetary ranking</h2>
-        <div className="h-80 w-full">
+      {/* Chart Section (48% height) */}
+      <div className="flex-[48] min-h-0 bg-slate-50/70 px-3 py-2 rounded-xl border border-slate-200 flex flex-col overflow-hidden">
+        <h2 className="shrink-0 text-sm font-bold text-slate-800 mb-1">Illustrative 7 Karaka Planetary Ranking</h2>
+        <div className="flex-1 min-h-0 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               layout="vertical"
@@ -49,31 +51,32 @@ export default function KarakaDashboard() {
                 degree: data.degree,
                 karaka: karaka
               }))}
-              margin={{ top: 20, right: 30, left: 40, bottom: 5 }}
+              margin={{ top: 5, right: 20, left: 30, bottom: 5 }}
             >
               <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={true} />
-              <XAxis type="number" domain={[0, 32]} ticks={[0, 8, 16, 24, 32]} />
-              <YAxis type="category" dataKey="planet" />
+              <XAxis type="number" domain={[0, 32]} ticks={[0, 8, 16, 24, 32]} tick={{ fontSize: 11 }} />
+              <YAxis type="category" dataKey="planet" tick={{ fontSize: 11 }} />
               <Tooltip formatter={(value) => `${value}°`} />
-              <Bar dataKey="degree" fill="#4dabf5" radius={[0, 4, 4, 0]} barSize={30} />
+              <Bar dataKey="degree" fill="#4dabf5" radius={[0, 4, 4, 0]} barSize={20} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* 7 Karaka Cards (52% height, 4-column grid -> 2 crisp rows) */}
+      <div className="flex-[52] min-h-0 grid grid-cols-2 md:grid-cols-4 gap-2 overflow-hidden">
         {Object.entries(karakas).map(([name, data]) => (
           <div
             key={name}
-            className="border border-indigo-100 rounded-xl p-6 bg-gradient-to-br from-indigo-50 to-white shadow-sm hover:shadow-md transition-shadow"
+            className="border border-indigo-200 rounded-xl p-3 bg-gradient-to-br from-indigo-50 to-white shadow-2xs flex flex-col justify-center overflow-hidden"
           >
-            <h2 className="text-lg font-black text-indigo-900 mb-4 uppercase">
+            <h2 className="text-xs font-black text-indigo-900 mb-1 uppercase tracking-wide truncate">
               {name}
             </h2>
-            <div className="text-slate-700 mb-1">
+            <div className="text-xs text-slate-700">
               Planet: <span className="font-bold text-slate-900">{data.planet}</span>
             </div>
-            <div className="text-slate-700">
+            <div className="text-xs text-slate-700">
               Degree: <span className="font-bold text-amber-600">{data.degree}°</span>
             </div>
           </div>

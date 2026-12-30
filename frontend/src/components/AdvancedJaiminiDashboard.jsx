@@ -164,33 +164,34 @@ export default function AdvancedJaiminiDashboard({ data }) {
     };
 
     return (
-        <div className="min-h-screen bg-slate-900 text-slate-200 p-6 font-sans">
-            <div className="max-w-6xl mx-auto">
-                <div className="mb-8">
-                    <h1 className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-500 flex items-center gap-3">
-                        <span className="text-emerald-400">🌀</span> Advanced Jaimini Dashboard
-                    </h1>
-                    <p className="text-slate-400 mt-2">Explore deeper predictive layers including Chara Dasha, Argalas, and Rashi Drishti.</p>
+        <div className="h-screen w-screen overflow-hidden bg-slate-900 text-slate-200 p-2 font-sans flex flex-col">
+            <div className="max-w-7xl w-full mx-auto flex-1 min-h-0 flex flex-col overflow-hidden">
+                {/* Compact Header + Tabs */}
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2 mb-2">
+                    <div className="flex items-center gap-2.5">
+                        <h1 className="text-lg sm:text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-500 flex items-center gap-2 leading-none">
+                            <span className="text-emerald-400">🌀</span> Advanced Jaimini Dashboard
+                        </h1>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <button onClick={() => setActiveTab('chara_dasha')} className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${activeTab === 'chara_dasha' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>Chara Dasha</button>
+                        <button onClick={() => setActiveTab('rashi_drishti')} className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${activeTab === 'rashi_drishti' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>Rashi Drishti</button>
+                        <button onClick={() => setActiveTab('argalas')} className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${activeTab === 'argalas' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>Argalas</button>
+                        <button onClick={() => setActiveTab('special_lagnas')} className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${activeTab === 'special_lagnas' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>Special Lagnas</button>
+                        <button onClick={() => setActiveTab('mandook')} className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${activeTab === 'mandook' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>Mandook Dasha</button>
+                        <button onClick={() => setActiveTab('navamsha_dasha')} className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${activeTab === 'navamsha_dasha' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>Navamsha Dasha</button>
+                        <button type="button" onClick={() => window.close()} className="px-2.5 py-1 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 cursor-pointer">✕ Close</button>
+                    </div>
                 </div>
 
-                {/* Tabs */}
-                <div className="flex flex-wrap gap-2 mb-6 border-b border-slate-700 pb-2">
-                    <button onClick={() => setActiveTab('chara_dasha')} className={`px-4 py-2 rounded-t-lg font-semibold transition-colors ${activeTab === 'chara_dasha' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-400 hover:text-white'}`}>Chara Dasha</button>
-                    <button onClick={() => setActiveTab('rashi_drishti')} className={`px-4 py-2 rounded-t-lg font-semibold transition-colors ${activeTab === 'rashi_drishti' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-400 hover:text-white'}`}>Rashi Drishti</button>
-                    <button onClick={() => setActiveTab('argalas')} className={`px-4 py-2 rounded-t-lg font-semibold transition-colors ${activeTab === 'argalas' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-400 hover:text-white'}`}>Argalas</button>
-                    <button onClick={() => setActiveTab('special_lagnas')} className={`px-4 py-2 rounded-t-lg font-semibold transition-colors ${activeTab === 'special_lagnas' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-400 hover:text-white'}`}>Special Lagnas</button>
-                    <button onClick={() => setActiveTab('mandook')} className={`px-4 py-2 rounded-t-lg font-semibold transition-colors ${activeTab === 'mandook' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-400 hover:text-white'}`}>Mandook Dasha</button>
-                    <button onClick={() => setActiveTab('navamsha_dasha')} className={`px-4 py-2 rounded-t-lg font-semibold transition-colors ${activeTab === 'navamsha_dasha' ? 'bg-amber-500 text-slate-900' : 'bg-slate-800 text-slate-400 hover:text-white'}`}>Navamsha Dasha</button>
-                </div>
-
-                {/* Content */}
-                <div className="bg-slate-900 rounded-b-xl min-h-[50vh]">
+                {/* Single-Screen Content Area */}
+                <div className="flex-1 min-h-0 bg-slate-900 rounded-b-xl overflow-y-auto [&_td]:!py-1 [&_th]:!py-1">
                     {activeTab === 'chara_dasha' && renderCharaDasha()}
                     {activeTab === 'rashi_drishti' && renderRashiDrishti()}
                     {activeTab === 'argalas' && renderArgalas()}
 
                     {activeTab === 'special_lagnas' && (
-                        <div className="p-4 bg-[#fff0d6] rounded-lg">
+                        <div className="h-full overflow-hidden bg-[#fff0d6] rounded-lg">
                             <LagnasView data={data} />
                         </div>
                     )}

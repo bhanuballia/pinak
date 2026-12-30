@@ -39,8 +39,22 @@ const SIGN_NAMES = [
   "Ari", "Tau", "Gem", "Can", "Leo", "Vir", "Lib", "Sco", "Sag", "Cap", "Aqu", "Pis"
 ];
 
+const PLANET_HEX = {
+  'Sun': '#ea580c',
+  'Moon': '#2563eb',
+  'Mars': '#dc2626',
+  'Mercury': '#16a34a',
+  'Jupiter': '#d97706',
+  'Venus': '#db2777',
+  'Saturn': '#7c3aed',
+  'Ascendant': '#4f46e5'
+};
+
 const SarvaChanchaChakra = ({ avData, stacked = false, hideChart = false, onlyChart = false, onlyTable = false }) => {
   const [selectedPlanet, setSelectedPlanet] = useState('Sun');
+  const [highlightPlanet, setHighlightPlanet] = useState('ALL');
+  const [hoverInfo, setHoverInfo] = useState(null);
+  const [isZoomed, setIsZoomed] = useState(false);
 
   if (!avData || !avData.bhinna_breakdown) {
     return <div className="p-4 text-center text-gray-500">No data available for Sarva Chancha Chakra</div>;
@@ -111,12 +125,32 @@ const SarvaChanchaChakra = ({ avData, stacked = false, hideChart = false, onlyCh
       for (let ring = 0; ring < 8; ring++) {
         const targetPlanet = TARGET_RINGS[ring];
         const total = Object.values(breakdown[targetPlanet]?.[sign.toString()] || {}).reduce((sum, val) => sum + val, 0);
+        const isHighlighted = highlightPlanet === 'ALL' || highlightPlanet === targetPlanet;
+        const ringColor = highlightPlanet === targetPlanet ? (PLANET_HEX[targetPlanet] || '#1e3a8a') : '#1f2937';
 
         // Outer is Sun (ring 0)
         const rMid = midRadius - (ring * innerRingWidth) - (innerRingWidth / 2);
         const tp = getPoint(rMid, midAngle);
         elements.push(
-          <text key={`tot-${sign}-${ring}`} x={tp.x} y={tp.y} textAnchor="middle" dominantBaseline="middle" fontSize="13" className="fill-gray-800 font-bold">
+          <text
+            key={`tot-${sign}-${ring}`}
+            x={tp.x}
+            y={tp.y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize={highlightPlanet === targetPlanet ? "16" : "13"}
+            fill={ringColor}
+            opacity={isHighlighted ? 1 : 0.18}
+            className="font-bold cursor-pointer"
+            onMouseEnter={() =>
+              setHoverInfo({
+                sign: `${SIGN_NAMES[sign]} (${sign + 1})`,
+                planet: targetPlanet,
+                detail: `Total Bindus: ${total}`
+              })
+            }
+            onMouseLeave={() => setHoverInfo(null)}
+          >
             {total}
           </text>
         );
@@ -151,6 +185,8 @@ const SarvaChanchaChakra = ({ avData, stacked = false, hideChart = false, onlyCh
           const hasPoint = breakdown[targetPlanet]?.[sign.toString()]?.[sourcePlanet] > 0;
 
           if (hasPoint) {
+            const isHighlighted = highlightPlanet === 'ALL' || highlightPlanet === targetPlanet;
+            const dashColor = highlightPlanet === targetPlanet ? (PLANET_HEX[targetPlanet] || '#1e3a8a') : '#1e3a8a';
             // Ring 0 is outermost
             const rMidOuter = maxRadius - (ring * outerRingWidth) - (outerRingWidth / 2);
             const dotP = getPoint(rMidOuter, kMidAngle);
@@ -159,10 +195,23 @@ const SarvaChanchaChakra = ({ avData, stacked = false, hideChart = false, onlyCh
             elements.push(
               <line
                 key={`dash-${sign}-${k}-${ring}`}
-                x1={dotP.x - 4} y1={dotP.y}
-                x2={dotP.x + 4} y2={dotP.y}
-                stroke="#1e3a8a" strokeWidth="3"
+                x1={dotP.x - (highlightPlanet === targetPlanet ? 6 : 4)}
+                y1={dotP.y}
+                x2={dotP.x + (highlightPlanet === targetPlanet ? 6 : 4)}
+                y2={dotP.y}
+                stroke={dashColor}
+                strokeWidth={highlightPlanet === targetPlanet ? "4.5" : "3"}
+                opacity={isHighlighted ? 1 : 0.14}
+                className="cursor-pointer"
                 transform={`rotate(${kMidAngle}, ${dotP.x}, ${dotP.y})`}
+                onMouseEnter={() =>
+                  setHoverInfo({
+                    sign: `${SIGN_NAMES[sign]} (${sign + 1})`,
+                    planet: targetPlanet,
+                    detail: `Kakshya: ${sourcePlanet} (Bindu: 1)`
+                  })
+                }
+                onMouseLeave={() => setHoverInfo(null)}
               />
             );
           }
@@ -277,19 +326,76 @@ const SarvaChanchaChakra = ({ avData, stacked = false, hideChart = false, onlyCh
     );
   };
 
+  const renderHighlightControls = () => (
+    <div className="w-full space-y-2 mb-3">
+      <div className="flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setHighlightPlanet('ALL')}
+          className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase border cursor-pointer transition-all ${
+            highlightPlanet === 'ALL'
+              ? 'bg-indigo-900 !text-white border-indigo-900'
+              : 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50'
+          }`}
+        >
+          All Rings
+        </button>
+        {TARGET_RINGS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => {
+              setHighlightPlanet(p);
+              setSelectedPlanet(p);
+            }}
+            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase border cursor-pointer transition-all ${
+              highlightPlanet === p
+                ? 'bg-indigo-900 !text-white border-indigo-900'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50'
+            }`}
+          >
+            {p === 'Ascendant' ? 'Lagna' : p}
+          </button>
+        ))}
+      </div>
+
+      <div className="bg-indigo-950 text-white rounded-lg px-3 py-1.5 text-[11px] flex items-center justify-between gap-2 min-h-[28px]">
+        {hoverInfo ? (
+          <span>
+            <strong className="text-amber-300">{hoverInfo.sign}</strong> •{' '}
+            <strong className="text-sky-300">{hoverInfo.planet}</strong> • {hoverInfo.detail}
+          </span>
+        ) : (
+          <span className="text-indigo-200 italic">
+            Hover any Bindu number or Kakshya dash for exact details • Select a planet pill to highlight its ring
+          </span>
+        )}
+      </div>
+    </div>
+  );
+
   return (
-    <div className={`w-full flex ${stacked && !hideChart && !onlyChart && !onlyTable ? 'flex-col' : 'flex-col xl:flex-row'} gap-6 p-4 md:p-8 bg-[#ffb6c1] rounded-2xl shadow-xl border-4 border-pink-300`}>
+    <div className={`w-full flex ${stacked && !hideChart && !onlyChart && !onlyTable ? 'flex-col' : 'flex-col xl:flex-row'} gap-4 p-3 md:p-4 bg-[#ffb6c1] rounded-2xl shadow-xl border-4 border-pink-300`}>
 
       {/* Left Panel: Chakra */}
       {!hideChart && !onlyTable && (
-        <div className="w-full xl:w-[600px] flex-shrink-0 bg-[#ffe4e1] p-4 md:p-6 rounded-xl shadow-inner border-2 border-indigo-200 flex flex-col items-center">
-          <div className="w-full text-left mb-6">
-            <h2 className="text-xl md:text-2xl font-serif font-black text-blue-900 bg-white px-6 py-2 rounded-full border border-blue-400 shadow-sm inline-block">
+        <div className="w-full xl:w-[580px] flex-shrink-0 bg-[#ffe4e1] p-3 md:p-4 rounded-xl shadow-inner border-2 border-indigo-200 flex flex-col items-center">
+          <div className="w-full flex items-center justify-between gap-2 mb-3">
+            <h2 className="text-base md:text-lg font-serif font-black text-blue-900 bg-white px-4 py-1 rounded-full border border-blue-400 shadow-sm inline-block">
               Sarva Chancha Chakra
             </h2>
+            <button
+              type="button"
+              onClick={() => setIsZoomed(true)}
+              className="px-3 py-1 rounded-full bg-indigo-900 hover:bg-indigo-800 !text-white text-xs font-black uppercase tracking-wide shadow-sm cursor-pointer"
+            >
+              🔍 Zoom Chakra
+            </button>
           </div>
 
-          <div className="w-full max-w-[1200px] aspect-square relative bg-[#fffdf0] border-2 border-blue-600 p-2 shadow-md">
+          {renderHighlightControls()}
+
+          <div className="w-full max-w-[540px] aspect-square relative bg-[#fffdf0] border-2 border-blue-600 p-1 shadow-md rounded-lg">
             <svg viewBox="0 0 1000 1000" className="w-full h-full font-sans">
               {drawChakra()}
             </svg>
@@ -299,8 +405,42 @@ const SarvaChanchaChakra = ({ avData, stacked = false, hideChart = false, onlyCh
 
       {/* Right Panel: PAV Table */}
       {!onlyChart && (
-        <div className={`w-full ${stacked || hideChart || onlyTable ? '' : 'xl:w-[600px]'} flex flex-col`}>
+        <div className={`w-full ${stacked || hideChart || onlyTable ? '' : 'flex-1'} flex flex-col`}>
           {renderPAVTable()}
+        </div>
+      )}
+
+      {/* Full-Screen Zoom Modal */}
+      {isZoomed && (
+        <div
+          className="fixed inset-0 z-[160] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3"
+          onClick={() => setIsZoomed(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border-2 border-indigo-900 shadow-2xl w-[94vw] max-w-4xl h-[92vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 bg-indigo-900 text-white px-4 py-2.5 flex items-center justify-between">
+              <span className="text-sm font-black uppercase tracking-wider">
+                🔍 Sarva Chancha Chakra — Interactive Zoom
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsZoomed(false)}
+                className="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 !text-white text-xs font-bold uppercase cursor-pointer"
+              >
+                ✕ Close
+              </button>
+            </div>
+            <div className="shrink-0 px-4 pt-3 bg-slate-50 border-b border-slate-200">
+              {renderHighlightControls()}
+            </div>
+            <div className="flex-1 min-h-0 p-2 bg-[#fffdf0] flex items-center justify-center overflow-hidden">
+              <svg viewBox="0 0 1000 1000" className="w-full h-full max-h-full max-w-full font-sans">
+                {drawChakra()}
+              </svg>
+            </div>
+          </div>
         </div>
       )}
     </div>
